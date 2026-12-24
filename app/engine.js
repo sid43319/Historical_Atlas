@@ -228,6 +228,13 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
     }
     return s.lines = { outer, inner };
   }
+  // the line where two opposing sides touch
+  function front(s) {
+    if (s.front && s.frontKey === theme.key) return s.front; const use = new Map(), p = new Path2D(), side = theme.side;
+    for (const r of s.list) { const q = side.get(r.r); if (q === undefined) continue; for (const pl of r.polys) for (const ring of pl) for (const ai of ring) { const a = ai < 0 ? ~ai : ai; use.set(a, (use.get(a) || 0) | (q ? 2 : 1)); } }
+    for (const [ai, u] of use) if (u === 3) { const a = arcs[ai]; p.moveTo(a.X[0], a.Y[0]); for (let i = 1; i < a.n; i++) p.lineTo(a.X[i], a.Y[i]); }
+    s.frontKey = theme.key; return s.front = p;
+  }
   // connected main body of a root (joined by shared arcs)
   const bodyCache = new Map();
   function bodies(g) {
@@ -352,7 +359,7 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
   glc.addEventListener('webglcontextrestored', () => { dead = false; initGL(); win = null; kick(); });
 
   // ---------- political raster ----------
-  const pc = document.createElement('canvas'), px = pc.getContext('2d'); let win = null, fade = 1, fadeT = 0, theme = null, dark = 0, darkTo = 0, darkT = 0; const stats = { raster: 0, upload: 0, overlay: 0, layout: 0 };
+  const pc = document.createElement('canvas'), px = pc.getContext('2d'); let win = null, fade = 1, fadeT = 0, theme = null, dark = 0, darkTo = 0, darkT = 0, flash = null, shown = null; const stats = { raster: 0, upload: 0, overlay: 0, layout: 0 };
   const MAXW = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE)), MAXH = 2560;
   function wantWindow() {
     const s = S() * dpr, yc = mode === 'flat' ? mill(v.lat) : mill(clamp(v.lat, -78, 78)); let hw, hh, x = v.lon * RAD, y;
@@ -391,6 +398,7 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
       if (layers.rivers) { px.strokeStyle = theme ? 'rgba(90,115,140,.22)' : 'rgba(105,145,165,.40)'; px.stroke(riverPath); }
       px.strokeStyle = theme ? 'rgba(12,17,24,.35)' : 'rgba(255,250,238,.4)'; px.lineWidth = lw(0.7 * zf); if (!world || !world.plain) px.stroke(L.inner);
       px.strokeStyle = theme ? 'rgba(12,17,24,.9)' : 'rgba(255,251,241,.92)'; px.lineWidth = lw(clamp(1.2 * zf, 0.8, 1.9)); px.stroke(L.outer);
+      if (theme && theme.side) { const F = front(s); px.lineCap = 'round'; for (const [w, c] of [[9, 'rgba(255,226,160,.13)'], [5, 'rgba(255,226,160,.22)'], [1.9, '#fff3d6']]) { px.lineWidth = lw(w * clamp(zf, 0.7, 1.4)); px.strokeStyle = c; px.stroke(F); } px.lineCap = 'butt'; }
     }
     const t1 = performance.now();
     if (newYear) { const t = G.prev; G.prev = G.cur; G.cur = t; }
@@ -538,6 +546,10 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
   }
   function overlay() {
     const t0 = performance.now(); prep(); const s = stateAt(year); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); boxes = []; pins = [];
+    if (flash && !pj.g) { // land that has just changed hands lights up and fades
+      const q = clamp((performance.now() - flash.t) / 1700, 0, 1); ctx.save(); ctx.fillStyle = `rgba(255,246,220,${0.8 * (1 - q) * (1 - q)})`;
+      for (let o = -1; o <= 1; o++) { const ox = pj.ox + (o * TAU - pj.cx) * pj.s; if (ox + PI * pj.s < 0 || ox - PI * pj.s > W) continue; ctx.setTransform(dpr * pj.s, 0, 0, -dpr * pj.s, dpr * ox, dpr * (pj.oy + pj.cy * pj.s)); ctx.fill(flash.path); } ctx.restore();
+    }
     if (hov !== null && hov !== sel) { const g = groupOf(s, hov); if (g) outline(g, [[1.6, theme ? '#f4ead2' : '#151a2d']]); }
     const sg = sel !== null ? groupOf(s, sel) : null; if (sg) outline(sg, [[5, 'rgba(255,255,255,.9)'], [2, '#151a2d']]);
     // place important pins first so labels flow round them
@@ -585,6 +597,7 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
     else if (Math.abs(Math.log(n.d / win.want)) > 0.12 || win.mode !== mode) { if (t > settle && !more) raster(false); else more = true; }
     needYear = false; const dk = theme ? 1 : 0; if (dark !== dk) { if (darkTo !== dk) { darkTo = dk; darkT = t; } dark = reducedMotion ? dk : clamp(dk ? (t - darkT) / 420 : 1 - (t - darkT) / 420, 0, 1); more = true; } else darkTo = dk;
     if (fade < 1) { fade = clamp((t - fadeT) / 250, 0, 1); if (fade < 1) more = true; }
+    if (flash) { if (t - flash.t > 1700) flash = null; ovDirty = true; more = true; }
     draw(); if (ovDirty) overlay();
     if (viewDirty) { viewDirty = false; emit('view', { zoom: v.zoom, lon: v.lon, lat: v.lat }); }
     if (more) { if (!raf) raf = requestAnimationFrame(frame); }
@@ -650,9 +663,11 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
     /** Shows these pieces with new owners (-1: nobody) and, in pats, the power that has influence over each. Null brings the recorded borders back. */
     setWorld(pieces, owners, pats, { plain = true, keepNames = false } = {}) {
       if (pieces) {
+        if (shown && shown.pieces === pieces && !reducedMotion) { const l = pieces.filter((r, i) => owners[i] >= 0 && owners[i] !== shown.owners[i]); if (l.length) { const path = new Path2D(); for (const r of l) path.addPath(recPath(r)); flash = { path, t: performance.now() }; } }
+        shown = { pieces, owners };
         const m = new Map(); pieces.forEach((r, i) => { r.r = owners[i]; if (!keepNames) r.n = owners[i]; r.pat = pats ? pats[i] : -1; if (r.pat >= 0 && r.r >= 0) { if (!m.has(r.pat)) m.set(r.pat, []); m.get(r.pat).push(r); } });
         world = { recs: pieces.filter(r => r.r >= 0), key: 'w' + owners.join() + '/' + (pats || []).join(), s: null, plain, pats: m.size ? m : null };
-      } else world = null;
+      } else { world = null; shown = flash = null; }
       hov = hovLeaf = null; needYear = true; ovDirty = true; kick();
     },
     /** War room colours: of maps a state to [land, symbol], rest is for everyone else. Null brings the usual colours back. */
