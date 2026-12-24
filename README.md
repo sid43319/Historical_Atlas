@@ -26,6 +26,7 @@ Then open http://localhost:5190. Fonts load from Google Fonts; everything else i
 | `app/data/` | Borders, state facts, empire profiles, events |
 | `tools/looks.mjs` | Signature colour and symbol for each state |
 | `tools/pack.mjs` | Builds `borders.bin` and `polities.json` |
+| `tools/recolour.mjs` | Gives every state its map colour, from the originals in `tools/colours-v5.json` |
 | `tools/whatif.mjs` | Cuts the map into pieces for each story |
 | `tools/whatiftest.mjs` | Runs every combination of every story; `show ww2 brit=peace` prints one |
 | `tools/spot.mjs` | Checks the packed borders against the source |

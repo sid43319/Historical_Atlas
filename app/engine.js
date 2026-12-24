@@ -60,7 +60,7 @@ void main(){
     float Y = uCen.y+d.y;
     lat = 2.5*atan(exp(.8*Y))-.625*PI;
     lat = clamp(lat,-1.57,1.57);
-    space = vec3(.800,.843,.910);
+    space = vec3(.725,.796,.835);
     edge = 1.-smoothstep(2.26,2.30,abs(Y));
   }
   float Y = 1.25*log(tan(PI/4.+.4*lat));
@@ -74,12 +74,12 @@ void main(){
   float fine = clamp(dens/900.,0.,1.);
   // ocean
   float sea = (relief-.35)*.35*uTerrain;
-  vec3 deep = vec3(.800,.843,.910), shelf = vec3(.862,.895,.945);
+  vec3 deep = vec3(.725,.796,.835), shelf = vec3(.815,.868,.890);
   vec3 ocean = deep*(1.+sea) + (shelf-deep)*pow(cs.g,1.6)*.55;
   // land
   float sh = mix(1., pow(relief/.635, .62), uTerrain);
-  sh = clamp(sh,.84,1.03);
-  vec3 vell = vec3(.985,.985,.985);
+  sh = clamp(sh,.80,1.03);
+  vec3 vell = vec3(.957,.937,.900);
   float grain = hash(floor(px))*.008-.004;
   vec3 ground = vell*mix(1.,sh,.95)+grain;
   vec4 A = pol(uA,uWA,vec2(lon,Y)), B = pol(uB,uWB,vec2(lon,Y));
@@ -87,7 +87,7 @@ void main(){
   float far = 1.-smoothstep(0.,.035,cs.r);   // open water: an islet the coast layer lacks
   float pm = max(land, far);
   vec3 pc = p.a>.001 ? p.rgb/p.a : vec3(0);
-  vec3 state = pc*mix(1.,sh,.85)+grain;
+  vec3 state = pc*mix(1.,sh,.95)+grain;
   // deepen colour toward the shore, as a printed wash would
   float shore = exp(-max(0.,sd)/uDpr/4.5);
   state *= 1.-.05*shore*(1.-far);
@@ -97,7 +97,7 @@ void main(){
   col = mix(col, landc, p.a*pm);
   // coastline
   float cl = 1.-smoothstep(.35*uDpr,1.05*uDpr,abs(sd));
-  col = mix(col, vec3(.50,.58,.72), cl*mix(.10,.45,fine));
+  col = mix(col, vec3(.36,.47,.53), cl*mix(.10,.45,fine));
   if(uGlobe>.5){
     float r = length((px-uOrg)/uS);
     col *= limb;
@@ -386,11 +386,11 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
       }
       px.globalCompositeOperation = 'source-atop'; const zf = clamp(k / 420, 0.55, 1.7);
       
-      if (layers.rivers) { px.strokeStyle = 'rgba(60,90,150,.22)'; px.lineWidth = lw(clamp(k / 900, 0.35, 1.3)); px.stroke(riverPath); }
+      if (layers.rivers) { px.strokeStyle = 'rgba(50,85,110,.22)'; px.lineWidth = lw(clamp(k / 900, 0.35, 1.3)); px.stroke(riverPath); }
       px.globalCompositeOperation = 'source-over';
-      if (layers.rivers) { px.strokeStyle = 'rgba(110,140,195,.30)'; px.stroke(riverPath); }
-      px.strokeStyle = 'rgba(255,255,255,.5)'; px.lineWidth = lw(0.7 * zf); if (!world || !world.plain) px.stroke(L.inner);
-      px.strokeStyle = 'rgba(255,255,255,.96)'; px.lineWidth = lw(clamp(1.35 * zf, 0.9, 2.2)); px.stroke(L.outer);
+      if (layers.rivers) { px.strokeStyle = 'rgba(105,145,165,.40)'; px.stroke(riverPath); }
+      px.strokeStyle = 'rgba(255,250,238,.4)'; px.lineWidth = lw(0.7 * zf); if (!world || !world.plain) px.stroke(L.inner);
+      px.strokeStyle = 'rgba(255,251,241,.92)'; px.lineWidth = lw(clamp(1.2 * zf, 0.8, 1.9)); px.stroke(L.outer);
     }
     const t1 = performance.now();
     if (newYear) { const t = G.prev; G.prev = G.cur; G.cur = t; }
@@ -408,7 +408,7 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
 
   // ---------- emblems ----------
   const medal = new Map();
-  const tint = (idx, faded) => faded ? mix(P[idx][9], '#f3f1ec', 0.66) : P[idx][9];
+  const tint = (idx, faded) => faded ? mix(P[idx][9], '#efe9dc', 0.64) : P[idx][9];
   function medallion(idx) {
     let m = medal.get(idx); if (m) return m.ok ? m.c : null; m = { ok: false }; medal.set(idx, m); if (!emblem || !P[idx][11]) return null;
     const dark = P[idx][9];

@@ -30,7 +30,8 @@ const toX=y=>{for(let i=1;i<STOPS.length;i++){const[a,p]=STOPS[i-1],[b,q]=STOPS[
 const toY=x=>{for(let i=1;i<STOPS.length;i++){const[a,p]=STOPS[i-1],[b,q]=STOPS[i];if(x<=q)return a+(x-p)/(q-p)*(b-a)}return LAST};
 const areaAt=(i,y)=>{for(const[f,t,a]of P[i][8])if(f<=y&&t>=y)return a;return 0};
 
-function ticks(){const w=$('track').clientWidth,k=phone()?8:8.8;let last=-99,o='';for(const y of [-3000,-2000,-1000,1,500,1000,1500,1600,1700,1800,1900,2000]){const x=toX(y)*w,m=fmt(y).length*k,l=Math.min(w-m,Math.max(0,x-m/2));if(l<last+(phone()?12:26))continue;last=l+m;o+=`<i style="left:${x}px"></i><span style="left:${l}px;width:${m}px">${fmt(y)}</span>`}$('ticks').innerHTML=o;$('cuts').innerHTML=ERAS.slice(1).map(e=>`<i style="left:${toX(e[0])*100}%"></i>`).join('')}
+// a ruler: a fine mark for every century, a longer one with its year wherever there is room
+function ticks(){const w=$('track').clientWidth,k=7.7,gap=phone()?14:18;let last=-99,o='';const big=new Set();for(const y of [-3000,-2000,-1000,1,500,1000,1500,1600,1700,1800,1900,2000]){const x=toX(y)*w,m=fmt(y).length*k,l=Math.min(w-m,Math.max(0,x-m/2));if(l<last+gap)continue;last=l+m;big.add(y);o+=`<span style="left:${l}px;width:${m}px">${fmt(y)}</span>`}for(let c=-34;c<=20;c++){const y=c*100||1;o+=`<i${big.has(y)?' class="b"':''} style="left:${toX(y)*w}px"></i>`}$('ticks').innerHTML=o}
 
 /* ---------- year ---------- */
 const spanFor=y=>y<-1000?90:y<1?30:y<1000?22:y<1500?14:y<1800?9:5;
@@ -104,7 +105,7 @@ function spark(){
   $('spark').innerHTML=`<line x1="0" x2="100" y1="14" y2="14" stroke="#151a2d" stroke-opacity=".25" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/><path fill="${col(sel)}" d="M0 100${v.map((a,k)=>`L${k/N*100} ${100-a/m*86}`).join('')}L100 100Z"/><line id="sparkNow" y1="0" y2="100" stroke="#151a2d" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
 }
 function closePage(){const back=$('page').contains(document.activeElement);sel=null;if(back)$('stage').focus({preventScroll:true});$('page').hidden=true;document.body.classList.remove('paged');atlas.select(null);pad()}
-function pad(){if(wi?.active)return wi.pad();const o=sel!=null;atlas.setPadding(phone()?{top:o?70:120,left:8,right:8,bottom:o?innerHeight*.52:176}:{top:76,left:16,right:o?472:16,bottom:156})}
+function pad(){if(wi?.active)return wi.pad();const o=sel!=null;atlas.setPadding(phone()?{top:o?70:120,left:8,right:8,bottom:o?innerHeight*.38+130:130}:{top:76,left:16,right:o?472:16,bottom:92})}
 
 /* ---------- events ---------- */
 function openEvent(e,{fly=true}={}){

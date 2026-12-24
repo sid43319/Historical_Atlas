@@ -35,10 +35,9 @@
 <ol id="ranks" class="card" hidden></ol>
 <footer class="card">
   <button id="play" aria-label="Play timeline"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M7 4.5v15l13-7.5z"/></svg></button>
-  <div id="when"><button id="prev" aria-label="Previous year"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button><input id="year" aria-label="Year, for example 1279 or 323 BCE" spellcheck="false" autocomplete="off"><button id="next" aria-label="Next year"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button></div>
-  <p id="era"></p>
-  <div id="more"><button id="speed" aria-label="Playback speed">1&times;</button><button id="rankBtn" aria-expanded="false" aria-controls="ranks">Largest states</button></div>
-  <div id="track" role="slider" tabindex="0" aria-label="Year" aria-valuemin="-3400" aria-valuemax="2024"><div id="rail"><i id="done"></i><div id="cuts"></div></div><div id="ticks" aria-hidden="true"></div><div id="head"></div><div id="ghost" hidden></div></div>
+  <div id="when"><button id="prev" aria-label="Previous year"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button><div><input id="year" aria-label="Year, for example 1279 or 323 BCE" spellcheck="false" autocomplete="off"><p id="era"></p></div><button id="next" aria-label="Next year"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button></div>
+  <div id="more"><button id="speed" aria-label="Playback speed" title="Playback speed">1&times;</button><button id="rankBtn" aria-expanded="false" aria-controls="ranks" aria-label="Largest states" title="Largest states"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h9M5 17h5"/></svg></button></div>
+  <div id="track" role="slider" tabindex="0" aria-label="Year" aria-valuemin="-3400" aria-valuemax="2024"><div id="rail"><i id="done"></i></div><div id="ticks" aria-hidden="true"></div><div id="head"></div><div id="ghost" hidden></div></div>
 </footer>
 
 <div id="load"><div><h1>Atlas of empires</h1><p id="loadText">Unrolling the maps</p><progress id="bar" max="1" value="0"></progress></div></div>
