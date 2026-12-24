@@ -1,14 +1,14 @@
-// What if: flip real turning points and see the map and influence that follow, or redraw any empire by hand.
-import {STORIES,realFlags,run,totals} from './whatif-stories.js';
+// What if: take a side and answer its real dilemmas one at a time, watch a war unfold, or redraw any empire by hand.
+import {STORIES,realFlags,run,totals,steps} from './whatif-stories.js';
 import {trueShape} from './compare.js';
 // the year whose outline stands for each story on its card
-const FACE={ww2:1942,rome:400,mongol:1279,chola:1030,maratha:1760,napoleon:1812,ottoman:1683,coldwar:1975};
+const FACE={ww1:1916,vietnam:1968,ww2:1942,rome:400,mongol:1279,chola:1030,maratha:1760,napoleon:1812,ottoman:1683,coldwar:1975};
 const X='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',PLAY='M7 4.5v15l13-7.5z',PAUSE='M6 4.5h4.4v15H6zM13.6 4.5H18v15h-4.4z';
 const FREE=[['Roman Empire',117],['Gupta Empire',414],['Mali Empire',1340],['Inca Empire',1500],['Ottoman Empire',1683],['Napoleonic Empire',1812]];
 export function initWhatIf({P,atlas,med,emblem,esc,fmt,area,areaAt,store,col,calm,findStates,setAtlasYear,onEnter,onLeave}){
   const $=id=>document.getElementById(id),el=$('wi'),dock=$('wiDock'),dlg=$('wiStart'),N=i=>P[i][0],phone=()=>innerWidth<=820;
   const bySrc=new Map(P.map((p,i)=>[p.src,i])),ix=n=>{const i=bySrc.get(n);if(i==null)throw Error('no state '+n);return i};
-  const data={};let mode=null,story=null,flags=null,mine=null,base=null,k=0,real=false,timer=0; // stories
+  const data={};let mode=null,story=null,flags=null,mine=null,base=null,k=0,real=false,timer=0,phase='brief',role=null,q=null,done=[],order={},step=0; // stories
   let me=null,yr=0,pieces=null,first=null,own=null,pat=null,tool='take',undo=[]; // redraw
   const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1);
 
@@ -20,11 +20,19 @@ export function initWhatIf({P,atlas,med,emblem,esc,fmt,area,areaAt,store,col,cal
     return faces[id]=`<svg class="face" viewBox="${s.x0-(W/k-w)/2} ${s.y0-(H/k-h)/2} ${W/k} ${H/k}" aria-hidden="true"><path d="${s.d}" fill="${col(i)}" stroke="#fff" stroke-width="${.9/k}" fill-rule="evenodd"/></svg>`}
 
   /* ---------- choosing ---------- */
+  // war rooms: each side has one colour in a few close shades, so allies still have borders between them
+  const BLUE=[['#5aa2e0','#0c1824'],['#7bb5e6','#0c1824'],['#4389c6','#0c1824'],['#94c3ea','#0c1824']],AMBER=[['#e3a03a','#1f1405'],['#ebb663','#1f1405'],['#c98a2a','#1f1405'],['#f0c684','#1f1405']],CORAL=[['#e0604c','#1f0a07'],['#e8806f','#1f0a07'],['#c84f3d','#fff1e6'],['#ee9d8f','#1f0a07']],REST=['#39414f','#a9b3c0'];
+  // blue for the western side where there is one
+  const sideOf=(id,s)=>id==='vietnam'?s?BLUE:CORAL:s?id==='ww1'||id==='ww2'?AMBER:CORAL:BLUE;
+  const wmed=(i,s,n=0,id=story)=>{const c=sideOf(id,s)[n%4];return`<span class="med" style="--c:${c[0]};--s:${c[1]}">${emblem(i)}</span>`};
+  const camps=(id,y,G)=>{const c=STORIES[id].camp({y,G});return[c.a.map(ix),c.b.map(ix)]};
   function start(){
-    const last=(()=>{try{return JSON.parse(store.get('redraw')||'null')}catch{return null}})();
+    const last=(()=>{try{return JSON.parse(store.get('redraw')||'null')}catch{return null}})(),all=Object.entries(STORIES);
+    const war=([id,s])=>{const c=camps(id,FACE[id],realFlags(id));return`<button data-s="${id}"><span class="vs">${c.map((l,n)=>`<span>${l.slice(0,3).map((i,j)=>wmed(i,n,j,id)).join('')}</span>`).join('<em>against</em>')}</span><b>${esc(s.title)}</b><small>${esc(s.short)}</small></button>`};
     dlg.innerHTML=`<div class="ch"><h2 id="wiTitle" tabindex="-1">What if?</h2><button class="x" data-close aria-label="Close">${X}</button></div>
-    <p class="lead">Change a few real turning points and watch the map go another way.</p>
-    <div class="stories">${Object.entries(STORIES).map(([id,s])=>{return`<button data-s="${id}">${face(id)}<span><small>${esc(s.short)}</small><b>${esc(s.title)}</b></span></button>`}).join('')}</div>
+    <p class="lead">Take a side, face the choices its leaders faced, and see where yours lead.</p>
+    <h3>War rooms</h3><p>See who stood with whom. Watch what unfolded, or step in and change it.</p><div class="wars">${all.filter(e=>e[1].war).map(war).join('')}</div>
+    <h3>Empires at a crossroads</h3><div class="stories">${all.filter(e=>!e[1].war).map(([id,s])=>`<button data-s="${id}">${face(id)}<span><small>${esc(s.short)}</small><b>${esc(s.title)}</b></span></button>`).join('')}</div>
     <h3>Or redraw any empire yourself</h3><p>Pick one, then click the lands it should rule or influence.</p>
     <div class="any"><input id="wiFind" type="text" placeholder="Search for any state" autocomplete="off" spellcheck="false" aria-label="Search for a state to redraw"></div>
     <div class="chips" id="wiChips"></div>${last&&bySrc.has(last.me)?`<div class="acts"><button data-last>Continue ${esc(N(bySrc.get(last.me)))}, ${esc(fmt(last.yr))}</button></div>`:''}`;
@@ -33,41 +41,74 @@ export function initWhatIf({P,atlas,med,emblem,esc,fmt,area,areaAt,store,col,cal
     dlg.onclick=e=>{if(e.target===dlg)return dlg.close();const b=e.target.closest('button');if(!b)return;dlg.close();if(b.dataset.s)openStory(b.dataset.s);else if(b.dataset.r)redraw(+b.dataset.r,+b.dataset.y);else if('last'in b.dataset)redraw(bySrc.get(last.me),last.yr,last)};
     if(!dlg.open)dlg.showModal();dlg.querySelector('h2').focus();
   }
-  function enter(m){if(!api.active)onEnter();mode=m;api.active=true;document.body.classList.add('wi');el.hidden=dock.hidden=false;atlas.select(null);atlas.setEvents([]);pad()}
-  function leave(){stop();api.active=false;mode=null;document.body.classList.remove('wi');el.hidden=dock.hidden=true;atlas.setWorld(null);onLeave()}
+  function enter(m){if(!api.active)onEnter();mode=m;api.active=true;document.body.classList.add('wi');document.body.classList.toggle('war',m==='story'&&!!STORIES[story].war);if(!document.body.classList.contains('war'))atlas.setTheme(null);el.hidden=dock.hidden=false;atlas.select(null);atlas.setEvents([]);pad()}
+  function leave(){stop();api.active=false;mode=null;document.body.classList.remove('wi','war');el.hidden=dock.hidden=true;atlas.setTheme(null);atlas.setWorld(null);onLeave()}
   const pad=()=>atlas.setPadding(phone()?{top:70,left:8,right:8,bottom:innerHeight*.46+110}:{top:76,left:16,right:472,bottom:130});
 
   /* ---------- stories ---------- */
-  async function openStory(id,G){
+  async function openStory(id){
     try{if(!data[id])data[id]=await Promise.all([fetch(`data/whatif-${id}.json`).then(r=>{if(!r.ok)throw Error(id);return r.json()}),atlas.loadWorld(`whatif-${id}.bin`)])}
     catch(e){console.error(e);dlg.innerHTML='<p>This story could not load. Reload the page to try again.</p><form method="dialog"><button>Close</button></form>';if(!dlg.open)dlg.showModal();return}
-    story=id;flags=G||realFlags(id);real=false;base=run(id,data[id][0],realFlags(id),ix);k=0;enter('story');solve();el.scrollTop=0;atlas.flyTo({...STORIES[id].view,zoom:STORIES[id].view.zoom*(phone()?.8:1),duration:calm?0:900});show();el.querySelector('h2').focus({preventScroll:true});
+    stop();story=id;base=run(id,data[id][0],realFlags(id),ix);enter('story');brief();atlas.flyTo({...STORIES[id].view,zoom:STORIES[id].view.zoom*(phone()?.8:1),duration:calm?0:900});
   }
-  const solve=()=>{mine=run(story,data[story][0],flags,ix)};
-  const now=()=>(real?base:mine).frames[k];
-  function map(){const f=now();atlas.setWorld(data[story][1],f.own,f.pat)}
+  const solve=()=>{mine=run(story,data[story][0],flags,ix,role)},S=()=>STORIES[story],now=()=>(real?base:mine).frames[k],last=()=>mine.frames.length-1;
+  // the map never runs ahead of the question being asked, or it would give the answer away
+  const before=y=>Math.max(0,mine.frames.findLastIndex(f=>f.year<y)),
+  // a later date is safe to show if it looks the same whatever you answer
+  safe=d=>{const n=mine.frames.findLastIndex(f=>f.year<=d.year);if(n<=before(d.year))return before(d.year);const looks=new Set(d.o.map(([o])=>{const G={...flags,[d.id]:o},f=run(story,data[story][0],G,ix,role).frames[n];return f.own.join()+f.pat.join()+(S().war?camps(story,f.year,G).join('/'):'')}));return looks.size===1?n:before(d.year)},upcoming=()=>steps(story,role,flags).find(d=>!done.includes(d.id));
+  const go=p=>{phase=p;el.scrollTop=0;show();el.querySelector('h2,h3')?.focus({preventScroll:true})};
+  function reset(r){stop();role=r;flags=realFlags(story);done=[];order={};real=false;q=null;k=0;solve()}
+  function brief(){reset(S().roles[0].id);role=null;go('brief')}
+  // where to look when a side is far from the middle of the story
+  const LOOK={ww2:{japan:[128,20,2.2],usa:[-20,30,1.05],us:[-20,30,1.05]},ww1:{usa:[-30,44,1.7],us:[-30,44,1.7]},coldwar:{china:[108,34,2.3],prc:[108,34,2.3]}};
+  function take(r){reset(r);next();const v=LOOK[story]?.[r],w=STORIES[story].view;atlas.flyTo({lon:v?v[0]:w.lon,lat:v?v[1]:w.lat,zoom:(v?v[2]:w.zoom)*(phone()?.8:1),duration:calm?0:900})}
+  function next(){stop();q=upcoming();if(q){k=Math.max(k,safe(q));
+    // options come in a random order, so their place says nothing about which one is real
+    order[q.id]??=q.o.map(o=>[Math.random(),o]).sort((a,b)=>a[0]-b[0]).map(o=>o[1]);go('ask')}else{k=0;phase='end';el.scrollTop=0;playFrom(0);el.querySelector('h2')?.focus({preventScroll:true})}}
+  function answer(o){if(phase!=='ask')return;flags={...flags,[q.id]:o};done.push(q.id);solve();const nx=upcoming(),i=mine.frames.findIndex(f=>f.year>=q.year),lim=nx?safe(nx):last();k=Math.max(k,Math.min(i<0?last():i,lim));go('then')}
+  function back(){const id=done.pop();if(id==null)return brief();flags={...flags,[id]:'real'};solve();k=0;next()}
+  function watch(n){stop();real=true;step=Math.max(0,Math.min(S().watch.length-1,n));k=Math.max(0,base.frames.findIndex(f=>f.year===S().watch[step].year));go('watch')}
+  function dates(){reset(S().roles[0].id);role=null;real=true;phase='dates';playFrom(0)}
+  function map(){const f=now();if(S().war){const of=new Map();camps(story,f.year,real?realFlags(story):flags).forEach((l,s)=>l.forEach((i,n)=>of.set(i,sideOf(story,s)[n%4])));atlas.setTheme({key:[...of].map(([i,c])=>i+c[0]).join(),of,rest:REST})}atlas.setWorld(data[story][1],f.own,f.pat)}
   function stop(){clearInterval(timer);timer=0}
-  function playFrom(i){stop();k=i;show();if(calm){k=mine.frames.length-1;return show()}timer=setInterval(()=>{if(document.hidden)return;if(k>=mine.frames.length-1)stop();else k++;show()},1100)}
-  function flip(id,o){flags={...flags,[id]:o};real=false;solve();const y=STORIES[story].decisions.find(d=>d.id===id).year,i=mine.frames.findIndex(f=>f.year>=y);playFrom(Math.max(0,i-(mine.frames[i]?.year===y?0:1)))}
+  function playFrom(i){stop();k=i;if(calm){k=last();return show()}timer=setInterval(()=>{if(document.hidden)return;if(k>=last())stop();else k++;show()},1100);show()}
+  const paint=o=>{if(!S().war)return col(o);const c=camps(story,now().year,real?realFlags(story):flags),s=c.findIndex(l=>l.includes(o));return s<0?'#8a95a3':sideOf(story,s)[0][0]};
+  const smed=o=>{if(!S().war)return med(o);const c=camps(story,now().year,real?realFlags(story):flags),s=c.findIndex(l=>l.includes(o));return s<0?`<span class="med" style="--c:${REST[0]};--s:${REST[1]}">${emblem(o)}</span>`:wmed(o,s,c[s].indexOf(o))};
   function powers(){
-    const f=now(),T=new Map(totals(mine.cells,f).map(t=>[t.o,t])),R=new Map(totals(base.cells,base.frames[k]).map(t=>[t.o,t])),z={land:0,pull:0},S=STORIES[story].follow.map(ix),lead=ix(STORIES[story].lead);
-    const l=S.map(o=>({o,a:T.get(o)||z,r:R.get(o)||z})).filter(v=>v.a.land+v.a.pull>=20||v.r.land+v.r.pull>=20).sort((a,b)=>b.a.land+b.a.pull-a.a.land-a.a.pull),m=Math.max(1,...l.map(v=>Math.max(v.a.land+v.a.pull,v.r.land+v.r.pull)));
-    return l.length?bars(l.map(v=>({o:v.o,land:v.a.land,pull:v.a.pull,was:mine.real||real?null:v.r.land+v.r.pull})),m):'<p>None of the main powers is on the map at this date.</p>'}
-  const bars=(l,m)=>`<ul class="pow">${l.map(v=>{const same=v.was!=null&&Math.abs(v.was-v.land-v.pull)<Math.max(15,v.was*.01);return`<li style="--c:${col(v.o)}">${med(v.o)}<div><b>${esc(N(v.o))}</b><span class="bar"><i style="width:${v.land/m*100}%"></i><i class="st" style="width:${v.pull/m*100}%"></i>${v.was!=null&&!same&&v.was>=1?`<u style="left:${v.was/m*100}%"></u>`:''}</span><small>${v.land>=1?`Rules ${area(v.land)}`:v.pull>=1?'Rules nothing here':'Gone from the map'}${v.pull>=1?`, influences ${area(v.pull)}`:''}${v.was==null?'':same?'. Same as in reality':v.was>=1?`. Really ${area(v.was)}`:'. Really none'}</small></div></li>`}).join('')}</ul>`;
-  const key=(line)=>`<p class="key"><span><i></i>Rules</span><span><i class="st"></i>Influences</span>${line?'<span><u></u>In reality</span>':''}</p>`;
+    const f=now(),T=new Map(totals(mine.cells,f).map(t=>[t.o,t])),R=new Map(totals(base.cells,base.frames[k]).map(t=>[t.o,t])),z={land:0,pull:0},F=S().follow.map(ix);
+    const l=F.map(o=>({o,a:T.get(o)||z,r:R.get(o)||z})).filter(v=>v.a.land+v.a.pull>=20||v.r.land+v.r.pull>=20).sort((a,b)=>b.a.land+b.a.pull-a.a.land-a.a.pull),m=Math.max(1,...l.map(v=>Math.max(v.a.land+v.a.pull,v.r.land+v.r.pull)));
+    return l.length?bars(l.map(v=>({o:v.o,land:v.a.land,pull:v.a.pull,was:mine.real||real?null:v.r.land+v.r.pull})),m,paint,smed):'<p>None of the main powers is on the map at this date.</p>'}
+  const bars=(l,m,c=col,d=med)=>`<ul class="pow">${l.map(v=>{const same=v.was!=null&&Math.abs(v.was-v.land-v.pull)<Math.max(15,v.was*.01);return`<li style="--c:${c(v.o)}">${d(v.o)}<div><b>${esc(N(v.o))}</b><span class="bar"><i style="width:${v.land/m*100}%"></i><i class="st" style="width:${v.pull/m*100}%"></i>${v.was!=null&&!same&&v.was>=1?`<u style="left:${v.was/m*100}%"></u>`:''}</span><small>${v.land>=1?`Rules ${area(v.land)}`:v.pull>=1?'Rules nothing here':'Gone from the map'}${v.pull>=1?`, influences ${area(v.pull)}`:''}${v.was==null?'':same?'. Same as in reality':v.was>=1?`. Really ${area(v.was)}`:'. Really none'}</small></div></li>`}).join('')}</ul>`;
+  const key=line=>`<p class="key"><span><i></i>Rules</span><span><i class="st"></i>Influences</span>${line?'<span><u></u>In reality</span>':''}</p>`;
+  const R=()=>S().roles.find(r=>r.id===role),head=(small,h,i)=>`<div class="top" style="--c:${paint(i)};--s:${S().war?'#0c1824':P[i][10]}"><span class="em">${emblem(i)}</span><div><p>${esc(small)}</p><h2 tabindex="-1">${esc(h)}</h2></div></div>`;
+  const roles=()=>`<div class="roles">${S().roles.map(r=>`<button data-role="${r.id}" data-k="r${r.id}">${smed(ix(r.state))}<span><b>${esc(r.name)}</b><small>${esc(r.brief)}</small></span></button>`).join('')}</div>`;
+  const note='<section><p class="src">Borders up to each change come from Cliopatria. What follows is a judgement made for this atlas, kept simple on purpose, and historians would argue over all of it. Striped land is influenced, not ruled.</p></section>';
+  function panel(){const s=S(),f=now(),lead=ix(s.lead);
+    if(phase==='brief')return head(s.short,s.title,lead)+`<div class="in"><section class="res"><p>${esc(s.intro)}</p><div class="acts"><button data-watch data-k="watch">See what really unfolded</button></div></section><section><h3>Or take a side</h3><p>You will face its choices one at a time.</p>${roles()}</section></div>`;
+    if(phase==='watch'){const w=s.watch[step],n=s.watch.length;return head(s.title,w.title,lead)+`<div class="in"><section class="res beat"><b class="yr">${w.year}</b><p>${esc(w.text)}</p>${moved()}<div class="nav"><button data-w="${step-1}" data-k="wb" ${step?'':'disabled'}>Back</button><span>${step+1} of ${n}</span>${step<n-1?`<button class="main" data-w="${step+1}" data-k="wn">Next</button>`:'<button class="main" data-brief data-k="wn">Take a side</button>'}</div></section></div>`}
+    if(phase==='dates')return head('What really happened',s.title,lead)+`<div class="in"><section><h3>Power in ${f.year}</h3>${key()}${powers()}</section><section><h3>Take a side</h3>${roles()}</section></div>`;
+    const r=R(),i=ix(r.state);
+    if(phase==='ask')return head(`You lead ${r.name.replace(/^The /,'the ')}`,q.q,i)+`<div class="in"><section class="ask"><b class="yr">${q.year}</b><p>${esc(q.scene)}</p><div class="opts">${order[q.id].map(([o,t,why])=>`<button data-o="${o}" data-k="o${o}"><b>${esc(t)}</b><small>${esc(why)}</small></button>`).join('')}</div><div class="nav"><button data-back data-k="back">Back</button><span>Choice ${done.length+1}</span></div></section></div>`;
+    if(phase==='then'){const o=q.o.find(o=>o[0]===flags[q.id]);return head(`${r.name}, ${q.year}`,o[1],i)+`<div class="in"><section class="res beat"><p>${esc(o[3])}</p>${moved()}<div class="nav"><button data-back data-k="back">Undo</button><button class="main" data-next data-k="next">${upcoming()?'Go on':'See how it ends'}</button></div></section></div>`}
+    const[h,odds,txt,more]=mine.end;
+    return head(`${s.title}, as ${r.name.replace(/^The /,'the ')}`,h,i)+`<div class="in"><section class="res">${odds&&!mine.real?`<span class="odds">${esc(odds)}</span>`:''}<p>${esc(txt)}</p>${more?.length?`<dl>${more.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`:''}</section>
+    <section><h3>Your choices and theirs</h3><ol class="log">${done.map(id=>{const d=s.decisions.find(d=>d.id===id),o=d.o.find(o=>o[0]===flags[id]),same=o[0]==='real',asked=!d.when||d.when(realFlags(story));return`<li><b class="yr">${d.year}</b><p>${esc(d.q)}</p><p><b>You:</b> ${esc(o[1])}</p><p>${!asked?'This question never came up in real history.':same?'That is what really happened.':`<b>Really:</b> ${esc(d.o[0][1])}`}</p></li>`}).join('')}</ol><div class="acts"><button data-role="${role}" data-k="again">Play ${esc(r.name)} again</button><button data-brief data-k="sides">Try another side</button></div></section>
+    <section><h3>Power in ${f.year}${real?', real history':''}</h3>${key(!mine.real&&!real)}${powers()}</section>${note}</div>`}
+  // who joined, left or changed side since the date before
+  function moved(){if(!S().war||!k)return'';const G=real?realFlags(story):flags,at=n=>{const c=camps(story,mine.frames[n].year,G);return i=>c.findIndex(l=>l.includes(i))},a=at(k-1),b=at(k),all=new Set([k-1,k].flatMap(n=>camps(story,mine.frames[n].year,G).flat())),here=new Set(now().own),to=[[],[],[]];for(const i of all)if(a(i)!==b(i)&&here.has(i))to[b(i)<0?2:b(i)].push(N(i));
+    const o=to.map((l,s)=>l.length?`${l.length>5?`${l.slice(0,4).join(', ')} and ${l.length-4} more`:list(l)} ${s<2?`joined ${/^(France|Hanoi|Saigon)$/.test(S().camps[s].short)?'':'the '}${S().camps[s].short}`:"left both sides"}`:'').filter(Boolean);return o.length?`<p class="moved"><b>Since ${mine.frames[k-1].year}:</b> ${esc(o.join('. '))}.</p>`:''}
+  function sides(){if(!S().war)return'';const f=now(),here=new Set(f.own),me=role&&ix(R().state);
+    return`<div class="sides">${camps(story,f.year,real?realFlags(story):flags).map((l,s)=>{const a=l.map((i,n)=>[i,n]).filter(([i])=>here.has(i)||i===me),m=phone()?5:7;return`<div style="--c:${sideOf(story,s)[0][0]}"><b>${esc(S().camps[s][phone()?'short':'name'])}</b><span>${a.slice(0,m).map(([i,n])=>`<span class="w${i===me?' me':''}" title="${esc(N(i))}" role="img" aria-label="${esc(N(i))}${i===me?', your side':''}">${wmed(i,s,n)}</span>`).join('')}${a.length>m?`<small title="${esc(list(a.slice(m).map(([i])=>N(i))))}">+${a.length-m}</small>`:''}</span></div>`}).join('')}<p><i></i>Neutral</p></div>`}
   function show(){
     if(mode==='free')return showFree();
-    const off=mine.frames.map((m,n)=>!real&&m.own.some((o,i)=>o!==base.frames[n].own[i]||m.pat[i]!==base.frames[n].pat[i])),S=STORIES[story],y=el.scrollTop,f=now(),act=document.activeElement?.closest?.('#wi,#wiDock')&&document.activeElement.dataset.k,i=ix(S.lead),[h,odds,txt]=mine.end;
-    el.innerHTML=`<div class="top" style="--c:${col(i)};--s:${P[i][10]}"><span class="em">${emblem(i)}</span><div><p>${esc(S.title)}</p><h2 tabindex="-1">${esc(h)}</h2></div></div><div class="in">
-    <section class="res">${odds?`<span class="odds">${esc(odds)}</span>`:''}<p>${esc(txt)}</p></section>
-    <section><h3>Turning points</h3><p>${esc(S.intro)}</p>${S.decisions.map(d=>`<fieldset><legend><b>${d.year}</b>${esc(d.q)}</legend>${d.o.map(([o,t,s])=>{const on=flags[d.id]===o;return`<button data-d="${d.id}" data-o="${o}" data-k="${d.id}-${o}" aria-pressed="${on}"${o==='real'?'':' class="alt"'}><span>${esc(t)}${o==='real'?'<em>What happened</em>':''}</span>${on?`<small>${esc(s)}</small>`:''}</button>`}).join('')}</fieldset>`).join('')}${mine.real?'':'<div class="acts"><button data-reset data-k="reset">Put history back</button></div>'}</section>
-    <section><h3>Power in ${f.year}${real?', real history':''}</h3>${key(!mine.real&&!real)}${powers()}</section>
-    <section><p class="src">Borders up to each change come from Cliopatria. What follows is a judgement made for this atlas, kept simple on purpose, and historians would argue over all of it. Striped land is influenced, not ruled.</p></section></div>`;
-    el.scrollTop=y;
-    dock.innerHTML=`<button class="play" data-play data-k="play" aria-label="${timer?'Pause':'Play from the start'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${timer?PAUSE:PLAY}"/></svg></button><div class="yrs" role="group" aria-label="Date">${mine.frames.map((q,n)=>`<button data-f="${n}" data-k="f${n}" aria-pressed="${n===k}"${off[n]?` class="off" title="Differs from real history"`:''}>${q.year}</button>`).join('')}</div>
-    <div class="go"><div class="seg" role="group" aria-label="Which history"><button data-v="mine" data-k="mine" aria-pressed="${!real}">Your version</button><button data-v="real" data-k="real" aria-pressed="${real}">Real history</button></div><button data-new data-k="new">Stories</button><button data-leave data-k="leave">Close</button></div>`;
+    const y=el.scrollTop,act=document.activeElement?.closest?.('#wi,#wiDock')&&document.activeElement.dataset.k,f=now(),time=phase==='end'||phase==='dates';
+    const off=time?mine.frames.map((m,n)=>!real&&m.own.some((o,i)=>o!==base.frames[n].own[i]||m.pat[i]!==base.frames[n].pat[i])):[];
+    el.dataset.phase=phase;el.classList.add('fit');el.innerHTML=panel();el.scrollTop=y;
+    dock.innerHTML=sides()+(time?`<button class="play" data-play data-k="play" aria-label="${timer?'Pause':'Play from the start'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${timer?PAUSE:PLAY}"/></svg></button><div class="yrs" role="group" aria-label="Date">${mine.frames.map((m,n)=>`<button data-f="${n}" data-k="f${n}" aria-pressed="${n===k}"${off[n]?' class="off" title="Differs from real history"':''}>${m.year}</button>`).join('')}</div>`:`<div class="yr"><b>${phase==='ask'?q.year:f.year}</b></div>`)
+    +`<div class="go">${phase==='end'&&!mine.real?`<div class="seg" role="group" aria-label="Which history"><button data-v="mine" data-k="mine" aria-pressed="${!real}">Yours</button><button data-v="real" data-k="real" aria-pressed="${real}">Real</button></div>`:''}${phase==='brief'||phase==='end'?'':'<button data-brief data-k="start">Start over</button>'}<button data-new data-k="new">All stories</button><button data-leave data-k="leave">Close</button></div>`;
+    document.body.style.setProperty('--wd',dock.offsetHeight+'px');
     dock.querySelector('[data-f][aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'});
-    if(act)(el.querySelector(`[data-k="${act}"]`)||dock.querySelector(`[data-k="${act}"]`)||el.querySelector('h2')).focus({preventScroll:true});map();
+    if(act)(el.querySelector(`[data-k="${act}"]:not(:disabled)`)||dock.querySelector(`[data-k="${act}"]`)||el.querySelector('h2')).focus({preventScroll:true});map();
   }
 
   /* ---------- redraw ---------- */
@@ -76,7 +117,7 @@ export function initWhatIf({P,atlas,med,emblem,esc,fmt,area,areaAt,store,col,cal
     // where a state is recorded as part of another, the larger one is what the map shows
     first=pieces.map(r=>r.r);const root=pieces.find(r=>r.r===i)?i:pieces.find(r=>r.n===i)?.r??i;me=root;own=[...first];pat=first.map(()=>-1);undo=[];tool='take';
     if(from){const t=new Set(from.take),p=new Set(from.pull);pieces.forEach((r,n)=>{const s=P[r.n].src;if(t.has(s))own[n]=me;else if(p.has(s))pat[n]=me})}
-    atlas.fitPolity(me);el.scrollTop=0;show();el.querySelector('h2').focus({preventScroll:true})}
+    atlas.fitPolity(me);el.classList.remove('fit');el.scrollTop=0;show();el.querySelector('h2').focus({preventScroll:true})}
   const landOf=o=>pieces.reduce((a,r,n)=>a+(o(n)?r.area/1000:0),0);
   function change(leaf,t){const hit=pieces.map((r,n)=>n).filter(n=>pieces[n].n===leaf&&first[n]!==me);if(!hit.length)return false;
     undo.push([[...own],[...pat]]);const same=t==='take'?hit.every(n=>own[n]===me):hit.every(n=>pat[n]===me);
@@ -98,12 +139,13 @@ export function initWhatIf({P,atlas,med,emblem,esc,fmt,area,areaAt,store,col,cal
   }
 
   /* ---------- clicks ---------- */
-  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;if(D.d){if(flags[D.d]!==D.o)flip(D.d,D.o)}else if('reset'in D){flags=realFlags(story);solve();stop();real=false;k=mine.frames.length-1;show()}else if(D.un)change(+D.un,D.t)};
-  dock.onclick=e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
-    if('play'in D){if(timer){stop();show()}else playFrom(k>=mine.frames.length-1?0:k)}else if(D.f){stop();k=+D.f;show()}else if(D.v){real=D.v==='real';show()}else if(D.tool){tool=D.tool;show()}
+  const common=D=>{if('brief'in D)brief();else if(D.role)take(D.role);else return false;return true};
+  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;if(common(D))return;if(D.o)answer(D.o);else if('next'in D)next();else if('back'in D)back();else if('watch'in D)S().watch?watch(0):dates();else if(D.w)watch(+D.w);else if(D.un)change(+D.un,D.t)};
+  dock.onclick=e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;if(common(D))return;
+    if('play'in D){if(timer){stop();show()}else playFrom(k>=last()?0:k)}else if(D.f){stop();k=+D.f;show()}else if(D.v){real=D.v==='real';show()}else if(D.tool){tool=D.tool;show()}
     else if('undo'in D){[own,pat]=undo.pop();keep();show()}else if('clear'in D){undo.push([own,pat]);own=[...first];pat=first.map(()=>-1);keep();show()}else if('new'in D){stop();if(mode==='story')show();start()}else if('leave'in D)leave()};
   const pick=s=>{if(mode==='free'&&s)change(s.leaf,tool)};
-  const tip=h=>{const p=h.pat>=0?`Influenced by ${esc(N(h.pat))}`:'';if(mode!=='free')return`<b>${esc(N(h.idx))}</b><small>${p||now().year}</small>`;const own0=h.idx===me&&h.leaf!==me;return`<b>${esc(N(own0?h.leaf:h.idx))}</b><small>${own0&&first[pieces.findIndex(r=>r.n===h.leaf)]!==me?`Added to ${esc(N(me))}`:p||(h.idx===me?'Your empire':`Click to ${tool==='take'?'add':'influence'}`)}</small>`};
-  const api={active:false,start,leave,pad,pick,tip,openStory,redraw,flip,change,stories:STORIES,get state(){return{mode,story,flags,k,real,mine,base,me,yr,own,pat,pieces,first,playing:!!timer}}};
+  const tip=h=>{const p=h.pat>=0?`Influenced by ${esc(N(h.pat))}`:'';if(mode!=='free'){const y=now().year,s=S().war?camps(story,y,real?realFlags(story):flags).findIndex(l=>l.includes(h.idx)):-2;return`<b>${esc(N(h.idx))}</b><small>${p||(s===-2?y:s<0?'Neutral':esc(S().camps[s].name))}</small>`}const own0=h.idx===me&&h.leaf!==me;return`<b>${esc(N(own0?h.leaf:h.idx))}</b><small>${own0&&first[pieces.findIndex(r=>r.n===h.leaf)]!==me?`Added to ${esc(N(me))}`:p||(h.idx===me?'Your empire':`Click to ${tool==='take'?'add':'influence'}`)}</small>`};
+  const api={active:false,start,leave,pad,pick,tip,openStory,redraw,change,take,answer,next,back,watch,brief,stories:STORIES,get state(){return{mode,story,flags,k,real,mine,base,phase,role,q,done,step,me,yr,own,pat,pieces,first,playing:!!timer}}};
   return api;
 }

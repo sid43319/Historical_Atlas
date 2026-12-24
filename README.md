@@ -1,6 +1,6 @@
 # Atlas of empires
 
-An interactive map of the world's states and empires from 3400 BCE to 2024 CE. Drag through time on a flat map or globe, open any of 1,552 states, browse 275 events, compare two empires at true size, or use What if? to change real turning points (the Second World War, the Cold War, Napoleon, the Ottomans, Rome, the Mongols, India) and see the map that follows. You can also redraw any empire by hand.
+An interactive map of the world's states and empires from 3400 BCE to 2024 CE. Drag through time on a flat map or globe, open any of 1,552 states, browse 275 events, compare two empires at true size, or open What if? to enter a war room (the World Wars, the Cold War, Vietnam, Napoleon) or an empire at a crossroads, take a side, face its real choices one at a time and see where yours lead.
 
 ## Run it
 
@@ -19,7 +19,8 @@ Then open http://localhost:5190. Fonts load from Google Fonts; everything else i
 | `app/main.js` | Interface: timeline, state pages, search, events |
 | `app/engine.js` | Map drawing (WebGL and canvas) |
 | `app/compare.js` | Compare view |
-| `app/whatif-stories.js` | What if stories: turning points, outcomes and texts, with no drawing code |
+| `app/stories/` | The ten What if stories: sides, choices, map changes and endings, one file each |
+| `app/whatif-stories.js` | Runs a story and works out every date, with no drawing code |
 | `app/whatif.js` | What if screens and free redraw |
 | `app/emblems.js`, `app/symbols.js` | Emblems and national symbols |
 | `app/style.css` | Styles |
@@ -28,7 +29,8 @@ Then open http://localhost:5190. Fonts load from Google Fonts; everything else i
 | `tools/pack.mjs` | Builds `borders.bin` and `polities.json` |
 | `tools/recolour.mjs` | Gives every state its map colour, from the originals in `tools/colours-v5.json` |
 | `tools/whatif.mjs` | Cuts the map into pieces for each story |
-| `tools/whatiftest.mjs` | Runs every combination of every story; `show ww2 brit=peace` prints one |
+| `tools/whatiftest.mjs` | Walks every path of every story; `show ww2 germany east=wait` prints one |
+| `tools/STORY-FORMAT.md` | How to write a story |
 | `tools/spot.mjs` | Checks the packed borders against the source |
 
 Edit the files in `app/` directly. The one-off restyling scripts in `tools/` (`calm*`, `ui`, `fresh*`, `v4`, `v5*`) are kept as history only: running them overwrites `app/`. To change state colours, edit `tools/looks.mjs` and run `node tools/pack.mjs`.

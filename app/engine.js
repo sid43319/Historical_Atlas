@@ -22,7 +22,7 @@ const FS = `#version 300 es
 precision highp float; precision highp sampler2D;
 out vec4 o;
 uniform sampler2D uRelief, uCoast, uA, uB;
-uniform vec2 uRes, uOrg, uCen; uniform float uS, uGlobe, uMix, uTerrain, uTexW, uDpr;
+uniform vec2 uRes, uOrg, uCen; uniform float uS, uGlobe, uMix, uTerrain, uTexW, uDpr, uDark;
 uniform vec4 uWA, uWB; // window: centre x, centre y, half w, half h (miller)
 const float PI = 3.14159265358979;
 float hash(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
@@ -41,10 +41,10 @@ void main(){
     float r = length(d);
     vec2 cell = floor(px/(3.*uDpr)); float s = hash(cell);
     float tw = smoothstep(.9975,1.,s);
-    space = mix(vec3(.940,.957,.968), vec3(.985,.992,.996), exp(-max(r-1.,0.)*2.2));
+    space = mix(vec3(.940,.957,.968), vec3(.985,.992,.996), exp(-max(r-1.,0.)*2.2)); space = mix(space, vec3(.035,.052,.078), uDark);
     
     float halo = exp(-max(r-1.,0.)*11.);
-    space -= vec3(.10,.055,.03)*halo;
+    space -= vec3(.10,.055,.03)*halo*(1.-uDark);
     edge = 1.-smoothstep(-.75,.75,(r-1.)*uS);
     if(edge<=0.){ o = vec4(space,1.); return; }
     if(r>.99999){ d *= .99999/r; r=.99999; }
@@ -60,7 +60,7 @@ void main(){
     float Y = uCen.y+d.y;
     lat = 2.5*atan(exp(.8*Y))-.625*PI;
     lat = clamp(lat,-1.57,1.57);
-    space = vec3(.725,.796,.835);
+    space = mix(vec3(.725,.796,.835),vec3(.055,.082,.118),uDark);
     edge = 1.-smoothstep(2.26,2.30,abs(Y));
   }
   float Y = 1.25*log(tan(PI/4.+.4*lat));
@@ -74,12 +74,12 @@ void main(){
   float fine = clamp(dens/900.,0.,1.);
   // ocean
   float sea = (relief-.35)*.35*uTerrain;
-  vec3 deep = vec3(.725,.796,.835), shelf = vec3(.815,.868,.890);
+  vec3 deep = mix(vec3(.725,.796,.835),vec3(.055,.082,.118),uDark), shelf = mix(vec3(.815,.868,.890),vec3(.105,.150,.200),uDark);
   vec3 ocean = deep*(1.+sea) + (shelf-deep)*pow(cs.g,1.6)*.55;
   // land
   float sh = mix(1., pow(relief/.635, .62), uTerrain);
   sh = clamp(sh,.80,1.03);
-  vec3 vell = vec3(.957,.937,.900);
+  vec3 vell = mix(vec3(.957,.937,.900),vec3(.165,.192,.225),uDark);
   float grain = hash(floor(px))*.008-.004;
   vec3 ground = vell*mix(1.,sh,.95)+grain;
   vec4 A = pol(uA,uWA,vec2(lon,Y)), B = pol(uB,uWB,vec2(lon,Y));
@@ -97,7 +97,7 @@ void main(){
   col = mix(col, landc, p.a*pm);
   // coastline
   float cl = 1.-smoothstep(.35*uDpr,1.05*uDpr,abs(sd));
-  col = mix(col, vec3(.36,.47,.53), cl*mix(.10,.45,fine));
+  col = mix(col, mix(vec3(.36,.47,.53),vec3(.42,.50,.58),uDark), cl*mix(.10,.45,fine));
   if(uGlobe>.5){
     float r = length((px-uOrg)/uS);
     col *= limb;
@@ -344,7 +344,7 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
     const U = n => gl.getUniformLocation(pr, n);
     const tex = (img, unit, mip) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); if (img) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, img); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); if (mip) gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, mip ? gl.REPEAT : gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
     tex(reliefImg, 0, true); tex(coastImg, 1, true);
-    G = { U: Object.fromEntries(['uRelief', 'uCoast', 'uA', 'uB', 'uRes', 'uOrg', 'uCen', 'uS', 'uGlobe', 'uMix', 'uTerrain', 'uTexW', 'uDpr', 'uWA', 'uWB'].map(n => [n, U(n)])), cur: { t: tex(null, 2), w: [0, 0, 1, 1] }, prev: { t: tex(null, 3), w: [0, 0, 1, 1] } };
+    G = { U: Object.fromEntries(['uRelief', 'uCoast', 'uA', 'uB', 'uRes', 'uOrg', 'uCen', 'uS', 'uGlobe', 'uMix', 'uTerrain', 'uTexW', 'uDpr', 'uDark', 'uWA', 'uWB'].map(n => [n, U(n)])), cur: { t: tex(null, 2), w: [0, 0, 1, 1] }, prev: { t: tex(null, 3), w: [0, 0, 1, 1] } };
     gl.uniform1i(G.U.uRelief, 0); gl.uniform1i(G.U.uCoast, 1); gl.uniform1i(G.U.uA, 2); gl.uniform1i(G.U.uB, 3); gl.uniform1f(G.U.uTexW, reliefW);
   }
   initGL();
@@ -352,7 +352,7 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
   glc.addEventListener('webglcontextrestored', () => { dead = false; initGL(); win = null; kick(); });
 
   // ---------- political raster ----------
-  const pc = document.createElement('canvas'), px = pc.getContext('2d'); let win = null, fade = 1, fadeT = 0; const stats = { raster: 0, upload: 0, overlay: 0, layout: 0 };
+  const pc = document.createElement('canvas'), px = pc.getContext('2d'); let win = null, fade = 1, fadeT = 0, theme = null, dark = 0, darkTo = 0, darkT = 0; const stats = { raster: 0, upload: 0, overlay: 0, layout: 0 };
   const MAXW = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE)), MAXH = 2560;
   function wantWindow() {
     const s = S() * dpr, yc = mode === 'flat' ? mill(v.lat) : mill(clamp(v.lat, -78, 78)); let hw, hh, x = v.lon * RAD, y;
@@ -381,23 +381,23 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
       }
       if (world && world.pats) for (const [who, rs] of world.pats) { // stripes in the colour of the power that has influence there
         const path = new Path2D(); for (const r of rs) { const b = info(r); if (b.x1 * RAD < X0 || b.x0 * RAD > X1) continue; path.addPath(recPath(r)); }
-        const u = dpr * 5, c = document.createElement('canvas'); c.width = c.height = Math.round(u * 2); const q = c.getContext('2d'), z = c.width; q.strokeStyle = P[who][9]; q.lineWidth = z * 0.36; q.beginPath(); for (const o of [-z, 0, z]) { q.moveTo(o - 2, z + 2); q.lineTo(o + z + 2, -2); } q.stroke();
+        const u = dpr * 5, c = document.createElement('canvas'); c.width = c.height = Math.round(u * 2); const q = c.getContext('2d'), z = c.width; q.strokeStyle = land(who); q.lineWidth = z * 0.36; q.beginPath(); for (const o of [-z, 0, z]) { q.moveTo(o - 2, z + 2); q.lineTo(o + z + 2, -2); } q.stroke();
         const pt = px.createPattern(c, 'repeat'); pt.setTransform(new DOMMatrix().scale(1 / d, 1 / d)); px.fillStyle = pt; px.globalAlpha = 0.6; px.fill(path); px.globalAlpha = 1;
       }
       px.globalCompositeOperation = 'source-atop'; const zf = clamp(k / 420, 0.55, 1.7);
       
       if (layers.rivers) { px.strokeStyle = 'rgba(50,85,110,.22)'; px.lineWidth = lw(clamp(k / 900, 0.35, 1.3)); px.stroke(riverPath); }
       px.globalCompositeOperation = 'source-over';
-      if (layers.rivers) { px.strokeStyle = 'rgba(105,145,165,.40)'; px.stroke(riverPath); }
-      px.strokeStyle = 'rgba(255,250,238,.4)'; px.lineWidth = lw(0.7 * zf); if (!world || !world.plain) px.stroke(L.inner);
-      px.strokeStyle = 'rgba(255,251,241,.92)'; px.lineWidth = lw(clamp(1.2 * zf, 0.8, 1.9)); px.stroke(L.outer);
+      if (layers.rivers) { px.strokeStyle = theme ? 'rgba(90,115,140,.22)' : 'rgba(105,145,165,.40)'; px.stroke(riverPath); }
+      px.strokeStyle = theme ? 'rgba(12,17,24,.35)' : 'rgba(255,250,238,.4)'; px.lineWidth = lw(0.7 * zf); if (!world || !world.plain) px.stroke(L.inner);
+      px.strokeStyle = theme ? 'rgba(12,17,24,.9)' : 'rgba(255,251,241,.92)'; px.lineWidth = lw(clamp(1.2 * zf, 0.8, 1.9)); px.stroke(L.outer);
     }
     const t1 = performance.now();
     if (newYear) { const t = G.prev; G.prev = G.cur; G.cur = t; }
     gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, G.cur.t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     if (G.cur.tw === w && G.cur.th === h) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, pc); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, pc);
     G.cur.tw = w; G.cur.th = h; G.cur.w = [cx, cy, hw, hh]; gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    win = { cx, cy, hw, hh, d, want: n.d, key: s.key, sel, mode, rivers: layers.rivers }; stats.raster = t1 - t0; stats.upload = performance.now() - t1;
+    win = { cx, cy, hw, hh, d, want: n.d, key: s.key, theme: theme && theme.key, sel, mode, rivers: layers.rivers }; stats.raster = t1 - t0; stats.upload = performance.now() - t1;
   }
   function covered() {
     if (!win) return false; const n = wantWindow(), dx = Math.abs(near(n.x, win.cx) - win.cx);
@@ -408,16 +408,18 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
 
   // ---------- emblems ----------
   const medal = new Map();
-  const tint = (idx, faded) => faded ? mix(P[idx][9], '#efe9dc', 0.64) : P[idx][9];
+  // a theme gives chosen states a colour of their own and sets everyone else back into the dark
+  const land = idx => theme ? (theme.of.get(idx) || theme.rest)[0] : P[idx][9], ink = idx => theme ? (theme.of.get(idx) || theme.rest)[1] : P[idx][10], quiet = idx => !!theme && !theme.of.has(idx);
+  const tint = (idx, faded) => faded ? mix(land(idx), theme ? '#20262e' : '#efe9dc', 0.64) : land(idx);
   function medallion(idx) {
     let m = medal.get(idx); if (m) return m.ok ? m.c : null; m = { ok: false }; medal.set(idx, m); if (!emblem || !P[idx][11]) return null;
-    const dark = P[idx][9];
+    const dark = land(idx);
     let svg = emblem(idx) || ''; if (!svg) return null;
-    svg = svg.replace(/var\(--cut[^)]*\)/g, dark).replace(/currentColor/g, P[idx][10]); if (!/xmlns=/.test(svg)) svg = svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+    svg = svg.replace(/var\(--cut[^)]*\)/g, dark).replace(/currentColor/g, ink(idx)); if (!/xmlns=/.test(svg)) svg = svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
     svg = svg.replace(/<svg([^>]*)>/, (_, a) => `<svg${a.replace(/\s(width|height)="[^"]*"/g, '')} width="160" height="160">`);
     const im = new Image(); im.onload = () => {
       const N = 160, c = document.createElement('canvas'); c.width = c.height = N; const q = c.getContext('2d'); q.imageSmoothingQuality = 'high';
-      q.beginPath(); q.arc(80, 80, 78, 0, TAU); q.fillStyle = '#fff'; q.fill(); q.beginPath(); q.arc(80, 80, 72, 0, TAU); q.fillStyle = dark; q.fill();
+      q.beginPath(); q.arc(80, 80, 78, 0, TAU); q.fillStyle = theme ? '#0f151d' : '#fff'; q.fill(); q.beginPath(); q.arc(80, 80, 72, 0, TAU); q.fillStyle = dark; q.fill();
       q.drawImage(im, 16, 16, 128, 128); m.c = c; m.ok = true; ovDirty = true; kick();
     }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); return null;
   }
@@ -425,7 +427,7 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
   // ---------- symbols set straight on the land ----------
   const symbols = new Map(), poles = new Map(), PN = 120, pcv = document.createElement('canvas'); pcv.width = pcv.height = PN + 8; const pcx = pcv.getContext('2d', { willReadFrequently: true });
   function symbol(idx, faded) {
-    const [land, ink, id] = P[idx].slice(9, 12), field = tint(idx, faded), color = faded ? mix(land, '#151a2d', 0.3) : ink, k = id + field + color; let m = symbols.get(k); if (m) return m.c; symbols.set(k, m = { c: null });
+    const id = P[idx][11], field = tint(idx, faded), color = faded ? mix(land(idx), '#151a2d', 0.3) : ink(idx), k = id + field + color; let m = symbols.get(k); if (m) return m.c; symbols.set(k, m = { c: null });
     let svg = emblem(idx).replace(/var\(--cut[^)]*\)/g, field).replace(/currentColor/g, color); if (!/xmlns=/.test(svg)) svg = svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
     svg = svg.replace(/<svg([^>]*)>/, (_, a) => `<svg${a.replace(/\s(width|height|fill)="[^"]*"/g, '')} width="384" height="384" fill="${color}">`);
     const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 384; c.getContext('2d').drawImage(im, 0, 0, 384, 384); m.c = c; ovDirty = true; kick(); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); return null;
@@ -445,7 +447,7 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
   // one symbol per roomy piece of land, so an overseas empire is marked at home too
   const drawAll = (idx, bs, faded, alpha) => { let any = false; for (let i = 0; i < bs.length && i < 8; i++) any = (!i || (layers.emblems && P[idx][11])) && drawBig(idx, bs[i], faded, alpha, i ? 22 : 14) || any; return any; };
   function drawBig(idx, body, faded, alpha, min) {
-    const bare = !emblem || !P[idx][11] || !layers.emblems; if (bare && !layers.labels) return false; const c = pole(body), X = pj.g ? c.x : near(c.x, pj.cx); toScr(X, c.y, pos); const x = pos[0], y = pos[1]; if (pj.g && pos[2] < 0.42) return false;
+    if (quiet(idx)) { alpha *= 0.62; min = 1e9; } const bare = !emblem || !P[idx][11] || !layers.emblems || quiet(idx); if (bare && !layers.labels) return false; const c = pole(body), X = pj.g ? c.x : near(c.x, pj.cx); toScr(X, c.y, pos); const x = pos[0], y = pos[1]; if (pj.g && pos[2] < 0.42) return false;
     let loc = pj.s; if (pj.g) { toScr(X + 0.01, c.y, pos2); const a = Math.hypot(pos2[0] - x, pos2[1] - y); toScr(X, c.y + 0.01, pos2); loc = Math.min(a, Math.hypot(pos2[0] - x, pos2[1] - y)) * 100; }
     const R = c.r * loc; if (R < (bare ? 40 : min) || x < -R || x > W + R || y < -R || y > H + R) return false;
     const T = textOf(idx, false), f = clamp(R * 0.2, 11.5, 24), two = T.brk > 0 && T.total * f > 1.5 * R, e = T.brk > 0 && T.ch[T.brk] === '-' ? T.brk + 1 : T.brk;
@@ -517,7 +519,7 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
     const cap = L.italic ? 13 : 24, f = raw < minf ? minf : raw > cap ? cap + (raw - cap) * 0.06 : raw;
     // keep the word readable when the state fills the screen
     const shrink = f / raw, n = L.T.ch.length;
-    const r = clamp(f * 0.5 + 5, 11, 18), midPx = L.midw * loc; let md = wantMedal && layers.emblems && midPx > f * 1.05 * L.rows + 2 * r + 4 && f > 10.5 ? medallion(L.idx) : null;
+    const r = clamp(f * 0.5 + 5, 11, 18), midPx = L.midw * loc; let md = wantMedal && !quiet(L.idx) && layers.emblems && midPx > f * 1.05 * L.rows + 2 * r + 4 && f > 10.5 ? medallion(L.idx) : null;
     if (ny > 0) { nx = -nx; ny = -ny; }
     const sh = md ? r + 1 : 0, G2 = []; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const bx = [];
     for (let i = 0; i < n; i++) {
@@ -529,14 +531,14 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
     for (const b of bx) if (!free(...b)) return false;
     const eo = f * (L.rows > 1 ? 1.04 : 0.5) + 1, ex = cx + nx * eo, ey = cy + ny * eo; if (md) { if (!free(ex - r, ey - r, ex + r, ey + r)) md = null; else bx.push([ex - r, ey - r, ex + r, ey + r]); }
     for (const b of bx) boxes.push([b[0] - 2, b[1] - 2, b[2] + 2, b[3] + 2]);
-    const dark = lum(col) > 0.54; ctx.globalAlpha = alpha * 1 * (pj.g ? clamp((toScr(L.mx, L.my, pos)[2] - 0.42) * 6, 0, 1) : 1);
+    const dark = lum(col) > 0.54; ctx.globalAlpha = alpha * (quiet(L.idx) ? 0.62 : 1) * (pj.g ? clamp((toScr(L.mx, L.my, pos)[2] - 0.42) * 6, 0, 1) : 1);
     const D = dpr, z = f * D < 17 ? 0 : f * D < 33 ? 1 : f * D < 62 ? 2 : 3, q = f / SZ[z] * D;
     for (let i = 0; i < n; i++) { const c = L.T.ch[i]; if (c === ' ') continue; const a = G2[i * 3 + 2], ca = Math.cos(a) * q, sa = Math.sin(a) * q, im = sprite(c, L.T.w[i], L.italic, dark, z); ctx.setTransform(ca, sa, -sa, ca, G2[i * 3] * D, G2[i * 3 + 1] * D); ctx.drawImage(im, -im.width / 2, -im.height / 2); }
     ctx.setTransform(D, 0, 0, D, 0, 0); if (md) ctx.drawImage(md, ex - r, ey - r, 2 * r, 2 * r); ctx.globalAlpha = 1; return true;
   }
   function overlay() {
     const t0 = performance.now(); prep(); const s = stateAt(year); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); boxes = []; pins = [];
-    if (hov !== null && hov !== sel) { const g = groupOf(s, hov); if (g) outline(g, [[1.6, '#151a2d']]); }
+    if (hov !== null && hov !== sel) { const g = groupOf(s, hov); if (g) outline(g, [[1.6, theme ? '#f4ead2' : '#151a2d']]); }
     const sg = sel !== null ? groupOf(s, sel) : null; if (sg) outline(sg, [[5, 'rgba(255,255,255,.9)'], [2, '#151a2d']]);
     // place important pins first so labels flow round them
     if (layers.events) {
@@ -577,11 +579,11 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
     if (inert) { const k = Math.exp(-dt / 260); pan(inert.x * dt, inert.y * dt); inert.x *= k; inert.y *= k; if (Math.hypot(inert.x, inert.y) < 0.02) inert = null; else more = true; viewDirty = true; }
     if (fly) { const q = clamp((t - fly.t) / fly.d, 0, 1), e = q < 0.5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2; v.zoom = Math.exp(Math.log(fly.z0) + (Math.log(fly.z1) - Math.log(fly.z0)) * e - fly.dip * Math.sin(PI * e)); v.lon = fly.lon0 + fly.dl * e; v.lat = fly.lat0 + fly.dp * e; clampView(); if (q >= 1) fly = null; else more = true; viewDirty = true; }
     if (viewDirty) { clampView(); ovDirty = true; settle = t + 130; }
-    const s = stateAt(year), n = win && wantWindow(), stale = !win || win.key !== s.key || win.sel !== sel || win.rivers !== layers.rivers;
+    const s = stateAt(year), n = win && wantWindow(), stale = !win || win.key !== s.key || win.theme !== (theme && theme.key) || win.sel !== sel || win.rivers !== layers.rivers;
     if (stale) { const fresh = win && !reducedMotion && needYear !== 'cut' && covered(); raster(!!fresh); if (fresh) { fade = 0; fadeT = t; } else fade = 1; ovDirty = true; }
     else if (!covered() || (n.d / win.want > 1.9)) { raster(false); fade = 1; }
     else if (Math.abs(Math.log(n.d / win.want)) > 0.12 || win.mode !== mode) { if (t > settle && !more) raster(false); else more = true; }
-    needYear = false;
+    needYear = false; const dk = theme ? 1 : 0; if (dark !== dk) { if (darkTo !== dk) { darkTo = dk; darkT = t; } dark = reducedMotion ? dk : clamp(dk ? (t - darkT) / 420 : 1 - (t - darkT) / 420, 0, 1); more = true; } else darkTo = dk;
     if (fade < 1) { fade = clamp((t - fadeT) / 250, 0, 1); if (fade < 1) more = true; }
     draw(); if (ovDirty) overlay();
     if (viewDirty) { viewDirty = false; emit('view', { zoom: v.zoom, lon: v.lon, lat: v.lat }); }
@@ -589,7 +591,7 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
   }
   function draw() {
     prep(); const U = G.U; gl.viewport(0, 0, glc.width, glc.height); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, G.prev.t); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, G.cur.t);
-    gl.uniform2f(U.uRes, glc.width, glc.height); gl.uniform2f(U.uOrg, pj.ox * dpr, pj.oy * dpr); gl.uniform2f(U.uCen, pj.cx, pj.g ? v.lat * RAD : pj.cy); gl.uniform1f(U.uS, pj.s * dpr); gl.uniform1f(U.uGlobe, pj.g ? 1 : 0); gl.uniform1f(U.uMix, fade); gl.uniform1f(U.uTerrain, layers.terrain ? 1 : 0); gl.uniform1f(U.uDpr, dpr); gl.uniform4fv(U.uWA, G.prev.w); gl.uniform4fv(U.uWB, G.cur.w); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.uniform2f(U.uRes, glc.width, glc.height); gl.uniform2f(U.uOrg, pj.ox * dpr, pj.oy * dpr); gl.uniform2f(U.uCen, pj.cx, pj.g ? v.lat * RAD : pj.cy); gl.uniform1f(U.uS, pj.s * dpr); gl.uniform1f(U.uGlobe, pj.g ? 1 : 0); gl.uniform1f(U.uMix, fade); gl.uniform1f(U.uTerrain, layers.terrain ? 1 : 0); gl.uniform1f(U.uDpr, dpr); gl.uniform1f(U.uDark, dark); gl.uniform4fv(U.uWA, G.prev.w); gl.uniform4fv(U.uWB, G.cur.w); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   function pan(dx, dy) { const s = S(); if (mode === 'flat') { v.lon -= dx / s * DEG; v.lat = unmill(clamp(mill(v.lat) + dy / s, -2.2, 2.2)); } else { v.lon -= dx / s * DEG / Math.max(0.3, Math.cos(v.lat * RAD)); v.lat += dy / s * DEG; } clampView(); }
 
@@ -653,6 +655,8 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
       } else world = null;
       hov = hovLeaf = null; needYear = true; ovDirty = true; kick();
     },
+    /** War room colours: of maps a state to [land, symbol], rest is for everyone else. Null brings the usual colours back. */
+    setTheme(t) { if ((t && t.key) === (theme && theme.key)) return; theme = t; medal.clear(); needYear = true; ovDirty = true; kick(); },
     select(idx) { idx = idx ?? null; if (idx === sel) return; sel = idx; needYear = true; ovDirty = true; kick(); },
     visible: () => stateAt(year).roots.map(g => { const b = bodies(g)[0], L = b && layout(g.idx, b, false); return { idx: g.idx, area: g.area, lon: L ? wrapLon(L.mx * DEG) : b ? (b.x0 + b.x1) / 2 : 0, lat: L ? L.lat : b ? (b.y0 + b.y1) / 2 : 0 }; }),
     exists: (idx, y = year) => !!shapeRecs(idx, y), members: (idx, y = year) => { const g = stateAt(y).byRoot.get(idx); return g ? [...new Set(g.recs.map(r => r.n))] : []; },

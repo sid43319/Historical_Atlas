@@ -3,7 +3,9 @@
 import fs from 'fs';import{createRequire}from'module';const ms=createRequire(import.meta.url)('mapshaper');
 // frames: the dates shown. cut: extra years whose borders are only used as cutting lines. grid: [lon0,lon1,lat0,lat1,step] cuts up large areas
 const STORIES={
-  ww2:{frames:[1938,1940,1941,1942,1944,1946,1960],cut:[2020],grid:[27,75,42,70,5]},
+  ww1:{frames:[1914,1915,1916,1917,1918,1920,1925,1935],cut:[2020],grid:[19,46,43,61,3.5]},
+  vietnam:{frames:[1953,1955,1960,1965,1968,1973,1976,1988],cut:[],grid:[100,110,8,24,1.6]},
+  ww2:{frames:[1938,1940,1941,1942,1943,1944,1946,1960],cut:[2020],grid:[27,75,42,70,5]},
   rome:{frames:[376,400,440,477,530,565,630,700,800],cut:[117],grid:null},
   mongol:{frames:[1227,1241,1259,1279,1300,1340,1380],cut:[],grid:[66,93,20,33,5]},
   chola:{frames:[1000,1030,1060,1100,1150,1192,1206,1236],cut:[1300],grid:[70,90,20,34,4]},

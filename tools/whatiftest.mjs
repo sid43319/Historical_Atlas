@@ -1,13 +1,25 @@
-// Runs every combination of every What if story. Usage: node tools/whatiftest.mjs [show story id=option ...]
-import fs from 'fs';import{STORIES,realFlags,run,totals}from'../app/whatif-stories.js';
-const P=JSON.parse(fs.readFileSync('app/data/polities.json')).polities,ix=n=>{const i=P.findIndex(p=>p[0]===n);if(i<0)throw Error('no state '+n);return i};
-const load=s=>JSON.parse(fs.readFileSync(`app/data/whatif-${s}.json`)),A=process.argv.slice(2);
-if(A[0]==='show'){const G={...realFlags(A[1]),...Object.fromEntries(A.slice(2).map(v=>v.split('=')))},r=run(A[1],load(A[1]),G,ix);console.log(r.end.join(' | '));for(const f of r.frames)console.log(f.year,totals(r.cells,f).filter(t=>STORIES[A[1]].follow.map(ix).includes(t.o)||t.pull>100).slice(0,9).map(t=>`${P[t.o][0]} ${Math.round(t.land)}${t.pull?'+'+Math.round(t.pull):''}`).join(', '));process.exit()}
-for(const s in STORIES){const d=load(s),D=STORIES[s].decisions;let all=[{}],bad=[],tiny=0,ends=new Set(),same=0;for(const q of D)all=all.flatMap(g=>q.o.map(o=>({...g,[q.id]:o[0]})));
-  const base=run(s,d,realFlags(s),ix);base.frames.forEach((f,i)=>f.own.forEach((o,c)=>{if(o!==d.cells[c][3][i])bad.push('real changed '+f.year)}));
-  for(const G of all){let r;try{r=run(s,d,G,ix)}catch(e){bad.push(JSON.stringify(G)+' '+e.message);continue}ends.add(r.end[0]);
-    if(!r.end[2]||(!r.real&&!r.end[1]))bad.push('no ending '+JSON.stringify(G));
-    const early=Math.min(...D.filter(q=>G[q.id]!=='real').map(q=>q.year));r.frames.forEach((f,i)=>{let diff=0;f.own.forEach((o,c)=>{if(o!==base.frames[i].own[c]||f.pat[c]!==base.frames[i].pat[c])diff+=d.cells[c][0];if(f.pat[c]===o&&o>=0)bad.push('influences itself '+f.year)});if(f.year<early&&diff>0)bad.push(`changes ${f.year} before ${early}: ${Math.round(diff)}k ${JSON.stringify(G)}`);if(i===r.frames.length-1&&!r.real&&!diff)same++})}
-  // every single change must be visible somewhere
-  for(const q of D)for(const o of q.o.slice(1)){const r=run(s,d,{...realFlags(s),[q.id]:o[0]},ix);let m=0;r.frames.forEach((f,i)=>f.own.forEach((v,c)=>{if(v!==base.frames[i].own[c])m+=d.cells[c][0]}));if(m<50)bad.push(`${q.id}=${o[0]} changes only ${Math.round(m)}k km2`)}
-  console.log(s,'combinations',all.length,'endings',ends.size,'end map same as real',same,'problems',bad.length,[...new Set(bad)].slice(0,6))}
+// Walks every path a player can take through the What if stories and checks the rules in tools/STORY-FORMAT.md.
+//   node tools/whatiftest.mjs [story ...]                         test
+//   node tools/whatiftest.mjs show ww2 germany east=moscow        print one outcome, date by date
+//   node tools/whatiftest.mjs list ww2 1942 -11 60 34 72 [min k]  which states hold land in a box (lon lon lat lat) on a date
+import fs from 'fs';import{pathToFileURL}from'url';
+const A=process.argv.slice(2),IDS=['ww1','ww2','coldwar','vietnam','napoleon','ottoman','rome','mongol','chola','maratha'],P=JSON.parse(fs.readFileSync('app/data/polities.json')).polities,at=new Map(P.map((p,i)=>[p[0],i])),ix=n=>{if(!at.has(n))throw Error('no state called "'+n+'"');return at.get(n)};
+const data=s=>JSON.parse(fs.readFileSync(`app/data/whatif-${s}.json`));
+if(A[0]==='list'){const[,s,y,a,b,c,d,min=5]=A,D=data(s),f=D.frames.indexOf(+y);if(f<0){console.log('dates:',D.frames.join(' '));process.exit()}const m={};for(const q of D.cells)if(q[1]>=a&&q[1]<=b&&q[2]>=c&&q[2]<=d){const k=(q[3][f]<0?'(nobody)':P[q[3][f]][0])+(q[4]&&q[4][f]!==q[3][f]&&q[4][f]>=0?' / part: '+P[q[4][f]][0]:'');(m[k]??=[0,0,1e9,-1e9,1e9,-1e9]);const v=m[k];v[0]+=q[0];v[1]++;v[2]=Math.min(v[2],q[1]);v[3]=Math.max(v[3],q[1]);v[4]=Math.min(v[4],q[2]);v[5]=Math.max(v[5],q[2])}
+  for(const[k,v]of Object.entries(m).filter(e=>e[1][0]>=min).sort((x,y)=>y[1][0]-x[1][0]))console.log(`${k}  ${Math.round(v[0])}k km2, ${v[1]} pieces, lon ${v[2].toFixed(0)}..${v[3].toFixed(0)} lat ${v[4].toFixed(0)}..${v[5].toFixed(0)}`);process.exit()}
+const want=A[0]==='show'?[A[1]]:A.length?A:IDS;
+// each story is loaded on its own, so a half-written neighbour cannot break the test
+const src=fs.readFileSync('app/whatif-stories.js','utf8').replace(/^import .*\n/gm,'').replace(/export const STORIES=.*\n/,'export const STORIES={};\n');
+const lib=await import('data:text/javascript,'+encodeURIComponent(src));for(const s of want)lib.STORIES[s]=(await import(pathToFileURL(`${process.cwd()}/app/stories/${s}.js`))).default;
+const{STORIES,realFlags,run,totals,steps}=lib;
+if(A[0]==='show'){const[,s,role,...o]=A,G={...realFlags(s),...Object.fromEntries(o.map(v=>v.split('=')))},r=run(s,data(s),G,ix,role);console.log(JSON.stringify(r.end,null,1));for(const f of r.frames)console.log(f.year,totals(r.cells,f).filter(t=>STORIES[s].follow.map(ix).includes(t.o)||t.pull>100).slice(0,12).map(t=>`${P[t.o][0]} ${Math.round(t.land)}${t.pull?'+'+Math.round(t.pull):''}`).join(', '));process.exit()}
+let fail=0;for(const s of want){const d=data(s),S=STORIES[s],bad=[],ends=new Set();let paths=0,same=0;const no=m=>bad.push(m);
+  try{if(!S.roles?.length)no('no roles');for(const n of[S.lead,...S.follow])ix(n);const base=run(s,d,realFlags(s),ix);base.frames.forEach((f,i)=>f.own.forEach((o,c)=>{if(o!==d.cells[c][3][i])no('the real path does not match the record in '+f.year)}));if(!base.real)no('real path not marked real');
+  if(S.war){if(S.camps?.length!==2)no('needs two camps');for(const w of S.watch||[])if(!d.frames.includes(w.year))no('watch year is not a map date: '+w.year);if((S.watch||[]).length<4)no('watch needs at least 4 entries');for(const y of d.frames){const c=S.camp({y,G:realFlags(s)});[...c.a,...c.b].forEach(ix);const x=c.a.filter(n=>c.b.includes(n));if(x.length)no('on both sides in '+y+': '+x)}}
+  for(const q of S.decisions){if(q.o[0][0]!=='real')no(q.id+': first option must be real');if(q.o.length<2||q.o.length>4)no(q.id+': 2 to 4 options');for(const o of q.o)if(o.length!==4||!o[1]||!o[2]||!o[3])no(q.id+'/'+o[0]+': needs [id, label, why, then]');if(!q.scene)no(q.id+': no scene')}
+  for(const R of S.roles){ix(R.state);const walk=(G,k,seen)=>{const q=steps(s,R.id,G).find(q=>!seen.has(q.id));if(!q){paths++;const r=run(s,d,G,ix,R.id),e=r.end;if(!Array.isArray(e)||!e[0]||!e[2]||(!r.real&&!e[1]))no(R.id+' no ending '+JSON.stringify(G));ends.add(R.id+e[0]);if(/undefined|NaN|\[object/.test(JSON.stringify(e)))no('broken text '+JSON.stringify(G));
+      const early=Math.min(...S.decisions.filter(q=>G[q.id]!=='real').map(q=>q.year));let last=0;r.frames.forEach((f,i)=>{let n=0;f.own.forEach((o,c)=>{if(o!==base.frames[i].own[c]||f.pat[c]!==base.frames[i].pat[c])n+=d.cells[c][0];if(f.pat[c]===o&&o>=0)no('influences itself '+f.year)});last=n;if(f.year<early&&n>0)no(`changes ${f.year} before ${early}: ${Math.round(n)}k ${JSON.stringify(G)}`);if(S.war){const c=S.camp({y:f.year,G});[...c.a,...c.b].forEach(ix);if(c.a.some(n=>c.b.includes(n)))no('on both sides '+f.year+JSON.stringify(G))}});if(!r.real&&!last)same++;return}
+      if(k>8)return no(R.id+': more than 8 questions');for(const o of q.o)walk({...G,[q.id]:o[0]},k+1,new Set([...seen,q.id]))};walk(realFlags(s),0,new Set())}
+  }catch(e){no(e.message+(e.stack.split('\n')[1]||''))}
+  fail+=bad.length;console.log(s,'roles',S.roles?.length||0,'paths',paths,'endings',ends.size,'end map same as real',same,'problems',bad.length);[...new Set(bad)].slice(0,8).forEach(b=>console.log('   -',b))}
+process.exitCode=fail?1:0;
