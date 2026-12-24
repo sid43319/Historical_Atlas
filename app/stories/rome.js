@@ -4,6 +4,15 @@ const westScore=G=>{const s=(G.stilicho==='trust'||G.stilicho==='east'||G.alaric
 export default {
   title:'Can Rome survive?',short:'Fall of Rome',lead:W,view:{lon:16,lat:41,zoom:3},follow:[W,'Roman Empire',E0,'Byzantine Empire','Sasanian Empire','Umayyad Caliphate','Abbasid Caliphate'],
   intro:'In 376 Rome ruled from Britain to Egypt. From 395 it had two courts, a poorer one in the west and a richer one in Constantinople. Each had to decide who to fight, who to pay and who to trust.',
+  watch:[
+    {year:376,title:'Goths at the Danube',text:'Thousands of Goths, fleeing the Huns, ask to cross into the empire, and the emperor Valens lets them in. Roman officers cheat and starve them until they revolt. In 378 they kill Valens and destroy much of his army at Adrianople.'},
+    {year:400,title:'One empire, two courts',text:'The emperor Theodosius dies in 395 and leaves the empire to two young sons. Arcadius rules the east from Constantinople and Honorius rules the west. The two courts often work against each other.'},
+    {year:440,title:'Rome is sacked',text:'In August 410 Alaric’s Goths plunder Rome for three days. It is the first time in about 800 years that a foreign army has taken the city. In 418 the Goths are given land in south-west Gaul.'},
+    {year:477,title:'The Vandals take Carthage',text:'The Vandals cross from Spain to Africa in 429 and seize Carthage in 439. The west loses its richest grain and tax land. In 455 a Vandal fleet plunders Rome itself.'},
+    {year:477,title:'The last western emperor',text:'In 476 the army of Italy makes its officer Odoacer king. He sends the young emperor Romulus Augustulus into retirement and does not replace him. In the east, emperors go on ruling from Constantinople.'},
+    {year:565,title:'Justinian looks west',text:'The eastern emperor Justinian takes Africa from the Vandals in 533 and 534. His war for Italy starts in 535 and drags on for nearly twenty years. When he dies in 565 the empire also holds part of southern Spain.'},
+    {year:700,title:'The Arab conquests',text:'A long war with Persia ends in 628 and leaves both empires worn out. Arab armies win at the Yarmouk in 636, then take Syria and Egypt. Carthage falls for good in 698.'},
+    {year:800,title:'A new emperor in Rome',text:'On Christmas Day 800 Pope Leo III crowns the Frankish king Charlemagne as emperor. The west has an emperor again for the first time in over 300 years. Constantinople, which still calls itself Roman, is not pleased.'}],
   roles:[
     {id:'west',state:W,name:'The western court',brief:'You speak for the emperor in Ravenna. Your borders are long, your taxes are falling, and your best generals frighten you.'},
     {id:'east',state:E0,name:'The eastern emperors',brief:'You rule from the richest cities of the empire. The Danube is on one side of you and Persia on the other, and you never have enough soldiers for both.'}],

@@ -10,6 +10,15 @@ const pune=G=>{
 export default {
   title:'Who will inherit India?',short:'Marathas and the Company',lead:T,view:{lon:80,lat:22.5,zoom:4.4},follow:[T,B,'Durrani Empire',Q,N,H,M],
   intro:'In the 1750s the Mughal emperors had a famous name and little power. The Marathas were the strongest state in India, the Afghans were pushing in from the north-west, and a British trading company held a few towns on the coast.',
+  watch:[
+    {year:1757,title:'Plassey',text:'On 23 June 1757 Robert Clive’s small army beats the Nawab of Bengal at Plassey. The Nawab’s own commander, Mir Jafar, had made a secret deal with the Company. He becomes the new Nawab, and the Company has power over him.'},
+    {year:1765,title:'Disaster at Panipat',text:'In 1758 Maratha horsemen ride into Punjab. On 14 January 1761 the Afghan king Ahmad Shah Durrani destroys their great army at Panipat, north of Delhi. The Peshwa dies a few months later.'},
+    {year:1765,title:'The Company collects the taxes',text:'In 1764 the Company beats the Mughal emperor and his allies at Buxar. In 1765 Emperor Shah Alam gives it the right to collect the taxes of Bengal, Bihar and Orissa. A trading firm now has the income of a state.'},
+    {year:1775,title:'An uncle asks for help',text:'The Marathas have recovered, and in 1772 they bring Shah Alam back to Delhi. Then the young Peshwa is murdered in 1773. In 1775 his uncle Raghunathrao promises land to the British if they put him in power, and war begins.'},
+    {year:1800,title:'Tipu and Nana are gone',text:'The first war with the Company ends in 1782 with little changed. In 1799 the British and the Nizam kill Tipu Sultan of Mysore and break up his state. In March 1800 Nana Phadnavis, the minister who held the Marathas together, dies.'},
+    {year:1818,title:'The chiefs fall out',text:'In 1802 Holkar beats the Peshwa and Shinde outside Pune. The Peshwa runs to the British and signs a treaty that puts their troops in his lands. In 1803 the Company beats Shinde and Bhonsle at Assaye and takes Delhi.'},
+    {year:1818,title:'The last Peshwa',text:'The Peshwa turns on the British in November 1817 and loses. He surrenders in June 1818 and is sent north with a pension. Shinde, Holkar and Bhonsle keep thrones, but under British control.'},
+    {year:1850,title:'The Company’s India',text:'The Company takes Sindh in 1843 and the Sikh kingdom of Punjab in 1849. It now rules most of India or controls its princes. In 1857 a great revolt breaks out, and the next year the British Crown takes over.'}],
   roles:[
     {id:'peshwa',state:T,name:'The Maratha Peshwa',brief:'You lead the Marathas from Pune as Peshwa, or chief minister. Your horsemen collect tribute from the far south to Delhi, but great chiefs such as Shinde, Holkar and Bhonsle each have an army of their own.'},
     {id:'company',state:B,name:'The British East India Company',brief:'You are a company of London merchants with forts at Calcutta, Madras and Bombay. Your shareholders want profit, and your officers in India want much more than that.'}],

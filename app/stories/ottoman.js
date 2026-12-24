@@ -4,6 +4,15 @@ const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-
 export default {
   title:'Can the Ottoman Empire survive?',short:'1683 to 1925',lead:O,view:{lon:30,lat:36,zoom:2.8},follow:[O,TR,'Habsburg Monarchy',AH,R,MA,KE],
   intro:'In 1683 the Ottoman sultan ruled from Algiers to Baghdad, and his army stood outside Vienna. Over the next two centuries his neighbours grew stronger, and most of them wanted a piece of his empire.',
+  watch:[
+    {year:1683,title:'Defeat at Vienna',text:'The sultan’s army digs in around Vienna in July. On 12 September a relief army led by the Polish king, Jan Sobieski, breaks the siege. The Ottomans never threaten the city again.'},
+    {year:1700,title:'Hungary is lost',text:'In 1699 the sultan signs a peace at Karlowitz after sixteen years of war. The Habsburgs get most of Hungary, and Transylvania too. Venice gets southern Greece, but loses it again in 1715.'},
+    {year:1800,title:'Crimea and Cairo',text:'Russia annexes Crimea in 1783 and pushes along the Black Sea coast. In 1798 Napoleon lands in Egypt with a French army. The French are driven out in 1801.'},
+    {year:1850,title:'Greece and Egypt break away',text:'Greeks rise in 1821, and by 1832 they have a kingdom of their own. France takes Algiers in 1830. In 1841 the sultan lets Muhammad Ali’s family keep Egypt, which obeys him mostly in name.'},
+    {year:1880,title:'The Congress of Berlin',text:'Russia beats the sultan in 1878, and the great powers meet to settle the peace. Serbia, Romania and Montenegro become independent, and Bulgaria rules itself. Austria-Hungary occupies Bosnia, and Britain takes over Cyprus.'},
+    {year:1914,title:'Pushed out of Europe',text:'Italy takes Libya in 1912. In the same year Bulgaria, Serbia, Greece and Montenegro attack together, and by 1913 nearly all the Ottoman land in Europe is gone. In October 1914 the empire enters the World War on Germany’s side.'},
+    {year:1914,title:'The Armenian genocide',text:'In 1915 the Ottoman government begins to deport and kill its Armenian people. Men are shot, and women, children and the old are marched towards the Syrian desert. About a million people, perhaps more, are murdered or die of hunger and disease.'},
+    {year:1925,title:'The sultans are gone',text:'The empire loses the war in 1918, and Britain and France take over most of its Arab lands. Mustafa Kemal’s army drives the Greeks out of Anatolia in 1922, and the last sultan leaves. Turkey becomes a republic on 29 October 1923.'}],
   roles:[
     {id:'sultan',state:O,name:'The Ottoman court',brief:'You speak for the sultan in Istanbul, whoever he is. Turks, Arabs, Greeks, Slavs, Armenians and Kurds live under him. Everyone outside the palace, and a few people in it, want something from you.'},
     {id:'russia',state:R,name:'Russia',brief:'You speak for the tsars. Your ports in the north freeze every winter. The way to warm water runs through the Black Sea and past the sultan’s windows.'}],

@@ -15,7 +15,7 @@ export default {
   // wars only
   camps:[{name:'Allied Powers',short:'Allies'},{name:'Axis Powers',short:'Axis'}],
   camp({y,G}){return{a:[…],b:[…]}},   // state names on each side at that date, the most important first. Changes over time, and with the player's choices G
-  watch:[{year,title,text},…],    // "See what unfolded": 5 to 8 real events in order. year must be a map date (several may share one)
+  watch:[{year,title,text},…],    // every story: "Watch what really unfolded": 5 to 8 real events in order. year must be a map date (several may share one)
   roles:[{id:'germany',state:'Nazi Germany',name:'Germany',brief:'One or two sentences on where you stand as the story opens.'},…],
   decisions:[{id:'east',role:'germany',year:1941,      // role: an id, or a list of ids
     when:G=>G.x!=='y',            // optional: only asked if this is true for the answers so far

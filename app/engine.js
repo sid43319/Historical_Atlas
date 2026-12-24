@@ -395,9 +395,9 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
       
       if (layers.rivers) { px.strokeStyle = 'rgba(50,85,110,.22)'; px.lineWidth = lw(clamp(k / 900, 0.35, 1.3)); px.stroke(riverPath); }
       px.globalCompositeOperation = 'source-over';
-      if (layers.rivers) { px.strokeStyle = theme ? 'rgba(90,115,140,.22)' : 'rgba(105,145,165,.40)'; px.stroke(riverPath); }
-      px.strokeStyle = theme ? 'rgba(12,17,24,.35)' : 'rgba(255,250,238,.4)'; px.lineWidth = lw(0.7 * zf); if (!world || !world.plain) px.stroke(L.inner);
-      px.strokeStyle = theme ? 'rgba(12,17,24,.9)' : 'rgba(255,251,241,.92)'; px.lineWidth = lw(clamp(1.2 * zf, 0.8, 1.9)); px.stroke(L.outer);
+      if (layers.rivers) { px.strokeStyle = night() ? 'rgba(90,115,140,.22)' : 'rgba(105,145,165,.40)'; px.stroke(riverPath); }
+      px.strokeStyle = night() ? 'rgba(12,17,24,.35)' : 'rgba(255,250,238,.4)'; px.lineWidth = lw(0.7 * zf); if (!world || !world.plain) px.stroke(L.inner);
+      px.strokeStyle = night() ? 'rgba(12,17,24,.9)' : 'rgba(255,251,241,.92)'; px.lineWidth = lw(clamp(1.2 * zf, 0.8, 1.9)); px.stroke(L.outer);
       if (theme && theme.side) { const F = front(s); px.lineCap = 'round'; for (const [w, c] of [[9, 'rgba(255,226,160,.13)'], [5, 'rgba(255,226,160,.22)'], [1.9, '#fff3d6']]) { px.lineWidth = lw(w * clamp(zf, 0.7, 1.4)); px.strokeStyle = c; px.stroke(F); } px.lineCap = 'butt'; }
     }
     const t1 = performance.now();
@@ -417,8 +417,9 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
   // ---------- emblems ----------
   const medal = new Map();
   // a theme gives chosen states a colour of their own and sets everyone else back into the dark
-  const land = idx => theme ? (theme.of.get(idx) || theme.rest)[0] : P[idx][9], ink = idx => theme ? (theme.of.get(idx) || theme.rest)[1] : P[idx][10], quiet = idx => !!theme && !theme.of.has(idx);
-  const tint = (idx, faded) => faded ? mix(land(idx), theme ? '#20262e' : '#efe9dc', 0.64) : land(idx);
+  const night = () => !!theme && !theme.light; // a light theme keeps every colour but washes out the states outside the story
+  const land = idx => theme ? (theme.of.get(idx) || (theme.light ? [mix(P[idx][9], '#ece5d6', 0.66)] : theme.rest))[0] : P[idx][9], ink = idx => theme ? (theme.of.get(idx) || (theme.light ? [0, P[idx][10]] : theme.rest))[1] : P[idx][10], quiet = idx => !!theme && !theme.of.has(idx);
+  const tint = (idx, faded) => faded ? mix(land(idx), night() ? '#20262e' : '#efe9dc', 0.64) : land(idx);
   function medallion(idx) {
     let m = medal.get(idx); if (m) return m.ok ? m.c : null; m = { ok: false }; medal.set(idx, m); if (!emblem || !P[idx][11]) return null;
     const dark = land(idx);
@@ -427,7 +428,7 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
     svg = svg.replace(/<svg([^>]*)>/, (_, a) => `<svg${a.replace(/\s(width|height)="[^"]*"/g, '')} width="160" height="160">`);
     const im = new Image(); im.onload = () => {
       const N = 160, c = document.createElement('canvas'); c.width = c.height = N; const q = c.getContext('2d'); q.imageSmoothingQuality = 'high';
-      q.beginPath(); q.arc(80, 80, 78, 0, TAU); q.fillStyle = theme ? '#0f151d' : '#fff'; q.fill(); q.beginPath(); q.arc(80, 80, 72, 0, TAU); q.fillStyle = dark; q.fill();
+      q.beginPath(); q.arc(80, 80, 78, 0, TAU); q.fillStyle = night() ? '#0f151d' : '#fff'; q.fill(); q.beginPath(); q.arc(80, 80, 72, 0, TAU); q.fillStyle = dark; q.fill();
       q.drawImage(im, 16, 16, 128, 128); m.c = c; m.ok = true; ovDirty = true; kick();
     }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); return null;
   }
@@ -550,7 +551,7 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
       const q = clamp((performance.now() - flash.t) / 1700, 0, 1); ctx.save(); ctx.fillStyle = `rgba(255,246,220,${0.8 * (1 - q) * (1 - q)})`;
       for (let o = -1; o <= 1; o++) { const ox = pj.ox + (o * TAU - pj.cx) * pj.s; if (ox + PI * pj.s < 0 || ox - PI * pj.s > W) continue; ctx.setTransform(dpr * pj.s, 0, 0, -dpr * pj.s, dpr * ox, dpr * (pj.oy + pj.cy * pj.s)); ctx.fill(flash.path); } ctx.restore();
     }
-    if (hov !== null && hov !== sel) { const g = groupOf(s, hov); if (g) outline(g, [[1.6, theme ? '#f4ead2' : '#151a2d']]); }
+    if (hov !== null && hov !== sel) { const g = groupOf(s, hov); if (g) outline(g, [[1.6, night() ? '#f4ead2' : '#151a2d']]); }
     const sg = sel !== null ? groupOf(s, sel) : null; if (sg) outline(sg, [[5, 'rgba(255,255,255,.9)'], [2, '#151a2d']]);
     // place important pins first so labels flow round them
     if (layers.events) {
@@ -595,7 +596,7 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
     if (stale) { const fresh = win && !reducedMotion && needYear !== 'cut' && covered(); raster(!!fresh); if (fresh) { fade = 0; fadeT = t; } else fade = 1; ovDirty = true; }
     else if (!covered() || (n.d / win.want > 1.9)) { raster(false); fade = 1; }
     else if (Math.abs(Math.log(n.d / win.want)) > 0.12 || win.mode !== mode) { if (t > settle && !more) raster(false); else more = true; }
-    needYear = false; const dk = theme ? 1 : 0; if (dark !== dk) { if (darkTo !== dk) { darkTo = dk; darkT = t; } dark = reducedMotion ? dk : clamp(dk ? (t - darkT) / 420 : 1 - (t - darkT) / 420, 0, 1); more = true; } else darkTo = dk;
+    needYear = false; const dk = night() ? 1 : 0; if (dark !== dk) { if (darkTo !== dk) { darkTo = dk; darkT = t; } dark = reducedMotion ? dk : clamp(dk ? (t - darkT) / 420 : 1 - (t - darkT) / 420, 0, 1); more = true; } else darkTo = dk;
     if (fade < 1) { fade = clamp((t - fadeT) / 250, 0, 1); if (fade < 1) more = true; }
     if (flash) { if (t - flash.t > 1700) flash = null; ovDirty = true; more = true; }
     draw(); if (ovDirty) overlay();

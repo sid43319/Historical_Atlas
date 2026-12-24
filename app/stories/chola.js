@@ -7,6 +7,15 @@ const north=G=>{const friend=G.envoy==='help'||G.rivals==='league';return G.vict
 export default {
   title:'Who will rule medieval India?',short:'Cholas and Chahamanas',lead:C,view:{lon:84,lat:19,zoom:4},follow:[C,W,R,U,D,'Pandya Empire',S],
   intro:'Around 1000 India was a land of many strong kingdoms. In the far south the Cholas had an army, a navy and rich temples. In the north, kings such as the Chahamanas guarded the roads between the desert and the Ganges.',
+  watch:[
+    {year:1000,title:'Rajaraja looks overseas',text:'Rajaraja the Great rules from Thanjavur. His fleet has already struck Sri Lanka and ruined its old capital, Anuradhapura. In 1010 he completes a giant stone temple to Shiva in his own capital.'},
+    {year:1030,title:'To the Ganges and beyond',text:'Rajaraja’s son Rajendra takes the rest of Sri Lanka, and around 1023 his army marches as far as the Ganges. In 1025 his fleet crosses the ocean and raids the ports of Srivijaya. He builds a new capital named after the Ganges march.'},
+    {year:1060,title:'A crown on the battlefield',text:'The Cholas and the Chalukyas fight over the Deccan for decades. At Koppam in 1054 the Chola king Rajadhiraja is killed in battle. His younger brother takes command, wins the day and is crowned on the field.'},
+    {year:1100,title:'Sri Lanka breaks free',text:'In 1070 Vijayabahu drives the Cholas out of Sri Lanka and rules from Polonnaruwa. In the same year Kulottunga takes the Chola throne. He gives up the island and holds on to the mainland.'},
+    {year:1150,title:'The Hoysalas rise',text:'Around 1116 Vishnuvardhana of the Hoysalas takes Talakad from the Cholas. With it goes most of their land in the Mysore country. The Hoysalas still call the Chalukyas their overlords, but act more and more like kings.'},
+    {year:1192,title:'Two battles at Tarain',text:'In 1191 Prithviraj of Ajmer beats Muhammad of Ghor at Tarain, north of Delhi. Muhammad comes back in 1192 with a new army and wins. Prithviraj is captured and killed, and the road to Delhi is open.'},
+    {year:1206,title:'Ghor loses its master',text:'Muhammad’s generals have carried his rule across the Ganges plain. In 1206 he is murdered on his way home from Punjab. His commander Qutb al-Din Aibak takes charge in India, and the Delhi Sultanate begins.'},
+    {year:1236,title:'Delhi rises, the Cholas shrink',text:'Sultan Iltutmish dies in 1236 after making Delhi the strongest power in the north. His daughter Raziya takes the throne that year. In the south the Pandyas have beaten the Cholas, whose last known king disappears from the records in 1279.'}],
   roles:[
     {id:'chola',state:C,name:'The Chola kings',brief:'You are the royal house of Thanjavur in the Tamil south. You hold the rich Kaveri rice lands, part of Sri Lanka and a fleet, and the Chalukyas of the Deccan are your oldest enemy.'},
     {id:'ajmer',state:R,name:'Prithviraj of Ajmer',brief:'You are the young king of the Chahamanas, also called the Chauhans. Rival kings sit to your south and east, and to the west a new power from Ghor in Afghanistan is coming down the Indus.'}],

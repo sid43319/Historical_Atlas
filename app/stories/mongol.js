@@ -3,6 +3,15 @@ const join=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a.at(-1):a[0]||'';
 export default {
   title:'Could the Mongols go even further?',short:'Mongol Empire',lead:M,view:{lon:72,lat:40,zoom:1.7},follow:[M,Y,GH,IL,CH,MA,'Ming Dynasty'],
   intro:'By 1241 one family ruled from Korea to the edge of Hungary. How far it went next depended on where it sent its armies, how it chose its khans, and who stood up to it.',
+  watch:[
+    {year:1227,title:'Genghis Khan dies',text:'Genghis Khan dies in August 1227 during a war against the Western Xia in north-west China. His empire already reaches from the Pacific coast to the Caspian Sea. His son Ögedei is chosen as the next Great Khan in 1229.'},
+    {year:1241,title:'Hungary and Poland invaded',text:'In April 1241 Mongol armies win at Legnica in Poland and at Mohi in Hungary within days of each other. Ögedei dies that December. The Mongols leave Hungary in 1242.'},
+    {year:1259,title:'Möngke dies in China',text:'The Great Khan Möngke dies in August 1259 while fighting the Song in south-west China. In 1260 his brothers Kublai and Ariq Böke are both declared khan. Their war lasts until 1264, and the empire never fully reunites.'},
+    {year:1279,title:'Stopped at Ain Jalut',text:'Möngke’s brother Hulegu destroys Baghdad in 1258 and moves on into Syria. He then takes most of his army back east. In September 1260 the Mamluks of Egypt beat the force he left behind, and Syria becomes theirs.'},
+    {year:1279,title:'Kublai rules all China',text:'Kublai names his dynasty the Yuan in 1271. In March 1279 his fleet destroys the last Song ships at Yamen, and the child emperor drowns. All of China is under foreign rule for the first time.'},
+    {year:1300,title:'Four Mongol states',text:'Kublai’s second fleet against Japan is wrecked by a typhoon in 1281, and he dies in 1294. By now there are four Mongol states: the Yuan, the Golden Horde, the Ilkhanate and the Chagatai Khanate. They often fight each other.'},
+    {year:1340,title:'Persia loses its khan',text:'The Ilkhan Abu Said dies in 1335 without a son. Rival lords put up khans of their own and fight over Persia and Iraq. Within about twenty years the Ilkhanate is gone.'},
+    {year:1380,title:'The Mongols lose China',text:'Rebels found the Ming dynasty in 1368 and drive the Yuan court back to the steppe. In Central Asia, Timur has been building a new empire since 1370. In 1380 Moscow’s prince Dmitri beats a Golden Horde army at Kulikovo.'}],
   roles:[
     {id:'khans',state:M,name:'The family of Genghis Khan',brief:'You speak for the ruling family. Every prince has his own army and his own idea of who should be next, and the empire is months wide on horseback.'},
     {id:'mamluks',state:MA,name:'The Mamluk sultans',brief:'You rule Egypt with an army of men bought as slaves and trained as cavalry. Your dynasty is ten years old, and the Mongols are coming your way.'}],
