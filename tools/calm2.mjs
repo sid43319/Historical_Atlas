@@ -1,0 +1,15 @@
+import fs from 'fs';let s=fs.readFileSync('app/engine.js','utf8'),m=fs.readFileSync('app/main.js','utf8'),c=fs.readFileSync('app/style.css','utf8');
+const r=(a,b)=>{if(s.split(a).length!==2)throw Error(s.split(a).length-1+'x '+a.slice(0,60));s=s.replace(a,()=>b)};
+const pal=['#c07a72','#d3a09b','#86a3c9','#d8b878','#94b091','#9c9fc6','#a9c0cb','#b39bbb','#83b5a7','#d69a82','#c4a98a','#a3adb0','#b2c08c','#dfc39d','#8ab3bd','#c496a8','#b98d78','#b9b3d3','#c9c08a','#9db8b0','#dab4a2','#adaa82','#a3b8dc','#bfc2a8'];
+s=s.replace(/export const PALETTE = \[[\s\S]*?\];/,'export const PALETTE = [\n  '+[0,8,16].map(i=>pal.slice(i,i+8).map(x=>`'${x}'`).join(', ')).join(',\n  ')+',\n];');
+r("const INK = '#1d1a17'","const INK = '#14262c'");
+r("const dark = lum(col) > 0.62;","const dark = true;");
+r("dark ? 'rgba(255,244,214,.40)'","dark ? 'rgba(255,252,244,.42)'");
+r("vec3(.465,.490,.470)","vec3(.520,.525,.490)");
+r("mix(col, '#7c8481', 0.55)","mix(col, '#93968c', 0.5)");
+r("L.italic ? 12 : 11;","L.italic ? 13 : 12;");
+fs.writeFileSync('app/engine.js',s);
+m=m.replace("'Gunpowder and trading empires'","'Gunpowder empires'").replace("'Decolonisation and Cold War'","'The Cold War'").replace("'Age of the steppe and the crusades'","'Steppe and crusades'");
+m=m.replace("$('done').style.width=toX(y)*100+'%'","$('done').style.width=toX(y)*100+'%'");
+c=c.replace('62%,#0c1c21','46%,#0c1c21').replace('.plot{position:relative}#yMax{position:absolute;left:0;top:-4px;','.plot{position:relative;padding-top:12px}#yMax{position:absolute;left:0;top:0;');
+fs.writeFileSync('app/main.js',m);fs.writeFileSync('app/style.css',c);

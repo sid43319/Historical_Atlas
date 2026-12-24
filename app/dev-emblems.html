@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>Emblem review sheet</title>
+<style>
+body{margin:12px;background:#d9d0bd;color:#2a2118;font:12px/1.3 Georgia,serif}
+#e{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--w,390px),1fr));gap:8px}
+figure{margin:0;padding:6px;background:#e9e1cf;border-radius:6px}
+.r{display:flex;gap:6px;align-items:center}
+.m{display:inline-block;border-radius:50%;flex:none}.m svg{display:block;width:100%;height:100%}
+.d{--cut:#26303c;background:#26303c;color:#e8cf96}.l{--cut:#f6efdf;background:#f6efdf;color:#6d2c22}
+#c{display:flex;flex-wrap:wrap;gap:8px}
+</style>
+<div id="e"></div><h2>Generated crests</h2><div id="c"></div>
+<script type="module">
+import {EMBLEMS,emblemSvg} from "./emblems.js";
+const q=new URLSearchParams(location.search),only=q.get("only")?.split(","),big=q.has("big");
+const m=(id,n,s,c)=>`<span class="m ${c}" style="width:${s}px;height:${s}px">${emblemSvg(id,n,'aria-hidden="true"')}</span>`;
+let ids=Object.keys(EMBLEMS);if(only)ids=ids.filter(i=>only.includes(i));if(q.get("from"))ids=ids.slice(+q.get("from"),+q.get("to"));
+if(big)document.body.style.setProperty("--w","166px");
+e.innerHTML=ids.map(i=>`<figure><div class="r">${big?m(i,i,160,"d"):m(i,i,160,"d")+m(i,i,160,"l")+`<span>${m(i,i,48,"d")}${m(i,i,48,"l")}<br>${m(i,i,22,"d")} ${m(i,i,22,"l")}</span>`}</div>${i} <i>${EMBLEMS[i].label}</i>${big?" "+m(i,i,22,"d")+m(i,i,22,"l"):""}</figure>`).join("");
+const N="Venice,Genoa,Ghana,Benin,Kongo,Aksumite Nobatia,Pala,Hoysala,Champa,Pagan,Dali,Balhae,Silla,Baekje,Ryukyu,Tonga,Hawaii,Chimu,Tarascan,Muisca,Scotland,Denmark,Norway,Hungary,Bohemia,Serbia,Bulgaria,Georgia,Armenia,Pontus,Bactria,Saba,Himyar,Oman,Funj,Darfur,Zulu,Asante,Oyo,Lydia".split(",");
+c.innerHTML=N.map((n,i)=>m("-",n,i%8==7?22:96,i%2?"l":"d")).join("");
+</script>

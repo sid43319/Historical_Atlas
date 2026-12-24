@@ -1,0 +1,12 @@
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+.env
+.claude/settings.local.json
+
+# Large source downloads (see README, "Rebuilding the map data")
+raw/clio/
+raw/terrain/
+raw/ne/
+raw/pol.geojson

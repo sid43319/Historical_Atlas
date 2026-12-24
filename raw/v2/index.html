@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Atlas of empires</title>
+<meta name="claude:search" content="An interactive historical world atlas. Drag or play a timeline from 3400 BCE to 2024 and watch the borders of about 1,500 states change on a shaded relief map or globe. Click a state for its emblem, territory over time, rulers and milestones, browse event pins, search, or jump somewhere at random. Calm dark ocean, muted colours, crisp borders, serif names.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage" tabindex="0" role="application" aria-label="Historical world map. Drag to move, scroll to zoom, click a state for its page."></div>
+
+<header>
+  <h1>Atlas of empires</h1>
+  <div id="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+    <input id="q" type="search" placeholder="Empire, event or year" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="hits" aria-label="Search empires, events or years">
+    <ul id="hits" role="listbox" hidden></ul>
+  </div>
+  <nav>
+    <button id="surprise">Surprise me</button>
+    <div class="seg" role="group" aria-label="Projection"><button id="flat" aria-pressed="true">Map</button><button id="globe" aria-pressed="false">Globe</button></div>
+    <button id="layersBtn" aria-expanded="false" aria-controls="layers">Options</button>
+  </nav>
+</header>
+
+<div id="layers" class="pop" hidden></div>
+
+<aside id="rank" aria-label="Largest states this year">
+  <button id="rankBtn" aria-expanded="false" aria-controls="ranks">Largest states</button>
+  <ol id="ranks" hidden></ol>
+</aside>
+
+<aside id="page" aria-label="State details" hidden></aside>
+<div id="eventCard" class="pop" role="dialog" aria-label="Event" hidden></div>
+<div id="tip" hidden></div>
+
+<div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button><button id="zhome" aria-label="Whole world"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17"/></svg></button></div>
+
+<footer>
+  <div id="now">
+    <button id="play" aria-label="Play timeline"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M7 4.5v15l13-7.5z"/></svg></button>
+    <button id="prev" class="step" aria-label="Previous year"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button>
+    <div id="when"><input id="year" aria-label="Year, for example 1279 or 323 BCE" spellcheck="false" autocomplete="off"><p id="era"></p></div>
+    <button id="next" class="step" aria-label="Next year"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
+    <button id="speed" aria-label="Playback speed">1&times;</button>
+  </div>
+  <div id="track" role="slider" tabindex="0" aria-label="Year" aria-valuemin="-3400" aria-valuemax="2024"><canvas id="ridge"></canvas><div id="rail"><i id="done"></i></div><div id="ticks" aria-hidden="true"></div><div id="head"></div><div id="ghost" hidden></div></div>
+</footer>
+
+<div id="load"><div><h2>Atlas of empires</h2><p id="loadText">Unrolling the maps</p><progress id="bar" max="1" value="0"></progress></div></div>
+
+<dialog id="about">
+  <h2>How to read this atlas</h2>
+  <p>Drag the timeline, press play, or type a year. Click any state for its page and any pin for an event. Arrow keys step through the years when the timeline has focus; hold Shift for bigger steps. Space plays or pauses.</p>
+  <h3>How reliable are the borders?</h3>
+  <p>They are one scholarly reconstruction, not settled fact. Many ancient and nomadic states had zones of influence, not lines. Before about 1000 BCE the map changes only once a century, and blank land means no state is recorded there, <b>not</b> that nobody lived there.</p>
+  <p>Land area is measured from the drawn borders. Population appears only as a range with a named source. Emblems marked as stand-ins were drawn for this atlas and were never used by the state itself. Some states also have breaks in the source, and their pages list those years. There was no year 0, so the timeline goes from 1 BCE straight to 1 CE.</p>
+  <h3>Sources</h3>
+  <p>Borders: <a href="https://github.com/Seshat-Global-History-Databank/cliopatria">Cliopatria</a>, Seshat Global History Databank, licensed <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Changes made: borders simplified, some names shortened, colours and groupings added. Terrain, coasts and rivers: <a href="https://www.naturalearthdata.com/">Natural Earth</a>, public domain. Modern coastlines are used for every period.</p>
+  <form method="dialog"><button>Back to the map</button></form>
+</dialog>
+<script type="module" src="main.js"></script>
+</body>
+</html>

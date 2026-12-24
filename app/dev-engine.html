@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Engine test</title><meta name="viewport" content="width=device-width">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+<style>html,body{margin:0;height:100%;background:#071a20}#s{position:absolute;inset:0}#c{position:absolute;left:8px;bottom:8px;z-index:2;background:#0008;color:#fff;font:14px sans-serif;padding:6px}input{width:300px;max-width:50vw}</style></head>
+<body><div id="s"></div><div id="c"><input id="y" type="range" min="-3400" max="2024" value="1500"> <b id="l">1500</b> <button id="m">mode</button> <span id="i"></span></div>
+<script type="module">import{createAtlas}from'./engine.js';
+const polities=await(await fetch('data/polities.json')).json();let em=i=>'<svg viewBox="0 0 100 100"><path fill="currentColor" d="M50 12l11 26 28 2-21 19 6 28-24-15-24 15 6-28-21-19 28-2z"/></svg>';
+try{const E=await import('./emblems.js');em=i=>E.emblemSvg('',polities.polities[i][0])}catch(e){}
+const t=performance.now();window.P=polities.polities;window.a=await createAtlas({stage:s,polities,emblem:em,onProgress:(f,n)=>i.textContent=n+' '+(f*100|0)});i.textContent='load '+(performance.now()-t|0)+'ms';
+y.oninput=()=>{l.textContent=y.value;a.setYear(+y.value)};m.onclick=()=>a.setMode(a.mode=='flat'?'globe':'flat');a.on('select',e=>a.select(e&&e.idx));a.on('hover',e=>i.textContent=e?P[e.idx][0]+' / '+P[e.leaf][0]:'');a.on('event',e=>i.textContent=e.title);
+a.setEvents([{year:1492,title:'Columbus lands in the Bahamas',kind:'discovery',lat:24,lon:-74.5,weight:3},{year:1453,title:'Fall of Constantinople',kind:'battle',lat:41,lon:29,weight:3},{year:1500,title:'Great Zimbabwe',kind:'building',lat:-20.3,lon:30.9,weight:3}]);
+</script></body></html>
