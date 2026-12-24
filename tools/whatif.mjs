@@ -7,6 +7,9 @@ const STORIES={
   rome:{frames:[376,400,440,477,530,565,630,700,800],cut:[117],grid:null},
   mongol:{frames:[1227,1241,1259,1279,1300,1340,1380],cut:[],grid:[66,93,20,33,5]},
   chola:{frames:[1000,1030,1060,1100,1150,1192,1206,1236],cut:[1300],grid:[70,90,20,34,4]},
+  napoleon:{frames:[1804,1807,1810,1812,1815,1830,1850],cut:[1790,1914],grid:null},
+  ottoman:{frames:[1683,1700,1740,1800,1850,1880,1914,1925],cut:[2020],grid:null},
+  coldwar:{frames:[1946,1950,1960,1975,1988,1992,2010],cut:[],grid:null},
   maratha:{frames:[1757,1765,1775,1800,1818,1850],cut:[1740],grid:[72,89,22,32,4]}};
 const D=JSON.parse(fs.readFileSync('app/data/polities.json')),P=D.polities,[sx,sy]=D.scale,[tx,ty]=D.translate,RAD=Math.PI/180;
 const b=fs.readFileSync('app/data/borders.bin');let o=0;const vi=()=>{let n=0,m=1,c;do{c=b[o++];n+=(c&127)*m;m*=128}while(c>127);return n%2?-(n+1)/2:n/2};

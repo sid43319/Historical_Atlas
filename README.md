@@ -1,6 +1,6 @@
 # Atlas of empires
 
-An interactive map of the world's states and empires from 3400 BCE to 2024 CE. Drag through time on a flat map or globe, open any of 1,552 states, browse 275 events, compare two empires at true size, or use What if? to change real turning points (the Second World War, Rome, the Mongols, India) and see the map that follows. You can also redraw any empire by hand.
+An interactive map of the world's states and empires from 3400 BCE to 2024 CE. Drag through time on a flat map or globe, open any of 1,552 states, browse 275 events, compare two empires at true size, or use What if? to change real turning points (the Second World War, the Cold War, Napoleon, the Ottomans, Rome, the Mongols, India) and see the map that follows. You can also redraw any empire by hand.
 
 ## Run it
 

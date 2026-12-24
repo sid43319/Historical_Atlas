@@ -164,6 +164,107 @@ maratha:{
     ['A divided India','Possible','The British keep the lands they won early and the coast, but no more. India becomes a patchwork, with the Marathas as the largest Indian power.'],
     ['The Marathas lead India','Possible','The British are left with a corner of the map. Most of India is ruled from Pune or allied to it, and has to modernise on its own terms.'],
     ['One Maratha India','Long shot','By 1850 one Indian state covers the subcontinent. The British are traders here, not rulers, and there is no Raj to win freedom from.']][n]}
+},
+napoleon:{
+  title:'Can Napoleon keep his empire?',short:'Napoleon',lead:'First French Empire',view:{lon:13,lat:48.5,zoom:3.5},follow:['First French Empire','Bourbon Kingdom of France','French Second Republic','Austrian Empire','Russian Empire','Duchy of Warsaw','German Confederation'],
+  intro:'By 1807 Napoleon had beaten Austria, Prussia and Russia. Five years later he had too many enemies and too few soldiers, mostly by his own choices.',
+  decisions:[
+    {id:'sea',year:1805,q:'The French fleet tries to clear the way to England.',o:[['real','Beaten at Trafalgar','Nelson destroys the fleet. Britain is safe from invasion and pays for one alliance after another.'],['through','It gets through','An army lands in Kent and London signs a peace. The money behind Napoleon’s enemies dries up.']]},
+    {id:'spain',year:1808,q:'Spain is a weak but loyal ally. What does Napoleon do?',o:[['real','Puts his brother on the throne','Spain rises up. The war there ties down hundreds of thousands of French troops for six years.'],['ally','Leaves it alone','Spain stays a grumbling ally, and the veterans stay with the main army.']]},
+    {id:'russia',year:1812,q:'Russia stops obeying Napoleon’s ban on British trade.',o:[['real','He marches on Moscow','More than half a million men go in. Only a fraction come back.'],['stay','He lets it go','The great army stays whole, and nobody dares to attack it.'],['poland','He stops at Smolensk','He winters among friends and brings back a large Poland as a shield against Russia.']]},
+    {id:'peace',year:1813,q:'Austria offers peace: France can keep the Rhine and the Alps.',o:[['real','He stalls','The offer lapses, the allies invade, and he loses everything by 1815.'],['deal','He takes it','France gives up the lands beyond and keeps its emperor.']]}],
+  build(k){const{y,is,now,give,lean,G}=k,N='First French Empire',W='Duchy of Warsaw',sat=['Confederation of the Rhine','Kingdom of Italy (Napoleonic)','Kingdom of Naples (Napoleonic)','Kingdom of Bavaria','Kingdom of Westphalia','Kingdom of Saxony','Kingdom of Württemberg','Grand Duchy of Baden','Duchy of Nassau','Duchy of Mecklenburg','Grand Duchy of Berg','Helvetic Republic','Batavian Republic',W],
+      home=box(-6,26,36,56),iberia=box(-10,3.4,35.9,43.9),britain=box(-11,2,49.9,61),spain=p=>iberia(p)&&is(1807,'Spanish Empire','Kingdom of Spain')(p),core=p=>home(p)&&is(1804,'French Consulate')(p),lith=p=>home(p)&&p.x>20&&is(1812,N)(p),big=p=>home(p)&&p.x<20&&is(1812,N)(p)&&!spain(p),
+      sea=G.sea!=='real',ally=G.spain!=='real',held=G.russia!=='real',deal=G.peace!=='real',strong=sea||ally,lives=held||deal||sea,east=p=>is(1812,'Russian Empire',N)(p)&&p.x>20&&p.x<28.5&&p.y>50&&p.y<57;
+    if(ally&&(y===1810||y===1812))k.copy(1807,p=>iberia(p)&&!core(p));
+    if(y>=1815&&lives){
+      if(held&&(y<1850||strong))k.copy(1812,p=>home(p)&&!is(1812,'Ottoman Empire','Principality of Serbia','Kingdom of Sweden','Denmark-Norway')(p)&&!spain(p)&&!(iberia(p)&&!core(p)));
+      give(N,now('Bourbon Kingdom of France','French Second Republic'));
+      if(held&&!deal&&(y===1815||strong))give(N,big);
+      else if(held){if(y<1850||strong)k.copy(1815,p=>big(p)&&!core(p))}
+      give(N,core)}
+    if(held&&y>=1812)give('Russian Empire',lith); // French troops only reached Lithuania in the real invasion
+    if(G.russia==='poland'&&y>=1812){give(W,p=>east(p)||(home(p)&&is(1812,W)(p)));lean(N,now(W))}
+    if(y>=1807&&(y<=1812||held)){lean(N,p=>home(p)&&now(...sat)(p));if(y>=1815)lean(N,p=>home(p)&&p.x<16&&now('Kingdom of the Two Sicilies','Kingdom of Sardinia','Papal States','Swiss Confederation')(p))}
+    if(y<=1807&&y>1804||(ally&&y>=1810&&(y<=1812||held)))lean(N,spain);
+    if(sea&&y>=1807&&(y<=1812||(held&&y<1850)))lean(N,p=>britain(p)&&now('British Empire','United Kingdom')(p))},
+  end(G){const sea=G.sea!=='real',ally=G.spain!=='real',held=G.russia!=='real',deal=G.peace!=='real',pol=G.russia==='poland'?' A large Poland stands between him and Russia.':'';
+    if(!sea&&!ally&&!held&&!deal)return['What really happened','','The army is lost in Russia, all Europe turns on him, and the old kings come back. He dies in exile on Saint Helena in 1821.'];
+    if(held&&deal)return['He stops in time','Possible','France keeps the Rhine and the Alps, and its neighbours in Germany and Italy still follow its lead.'+(sea||ally?' The arrangement is strong enough to outlive him.':' Most of that influence fades by 1850, but his family still rules France.')+pol];
+    if(held)return sea||ally?['A French Europe','Long shot','With no disaster in Russia'+(sea&&ally?', no war in Spain and no British money against him':ally?' and no war in Spain':' and no British money against him')+', the empire holds together from Hamburg to Rome. It would still need heavy taxes and constant conscription, and nationalism would keep growing under it.'+pol]:['A slow retreat','Possible','The army is saved, but Spain keeps bleeding it. The outer lands slip away after his death, and France settles on the Rhine.'+pol];
+    if(deal)return['An emperor on the Rhine','Quite plausible','Even after Moscow, the offer on the table was generous. France stays larger than it is today, with Belgium and the Rhineland, and there is no Waterloo.'];
+    if(sea)return['Battered but alive','Long shot','Russia is still a disaster, but nobody can afford to finish him off. France falls back to the Rhine and keeps its emperor.'];
+    return['Too late to matter','Quite plausible','Peace in Spain saves many lives and soldiers, but the march on Moscow throws away more. He still falls by 1815.']}
+},
+ottoman:{
+  title:'Can the Ottoman Empire survive?',short:'Ottoman Empire',lead:'Ottoman Empire',view:{lon:30,lat:36,zoom:2.8},follow:['Ottoman Empire','Republic of Turkey','Habsburg Monarchy','Austria-Hungary','Russian Empire','Muhammad Ali Dynasty','Khedivate of Egypt'],
+  intro:'In 1683 the Ottomans ruled from Algiers to Baghdad and stood outside Vienna. They lost ground for two centuries, then lost the rest in one war.',
+  decisions:[
+    {id:'vienna',year:1683,q:'The Ottoman army has Vienna surrounded.',o:[['real','A relief army breaks through','Polish and German troops charge down from unguarded hills. Hungary is lost within 16 years.'],['falls','The hills are guarded','Vienna falls, and the Ottomans keep Hungary for another century.']]},
+    {id:'reform',year:1807,q:'Selim III builds a modern army. The old guard, the Janissaries, revolt.',o:[['real','He is overthrown','Real reform waits until 1826. By then Greece is in revolt and Egypt goes its own way.'],['wins','His new army wins','The state gets modern troops and taxes 20 years sooner, and keeps hold of Egypt and Greece.']]},
+    {id:'charter',year:1876,q:'The empire gets a constitution and an elected parliament.',o:[['real','The sultan shuts it down','A war with Russia costs most of the Balkans, and he rules alone for 30 years.'],['stays','Parliament stays','Christians, Arabs and Turks get a real say. War with Russia is avoided and the Balkans leave more slowly.']]},
+    {id:'war',year:1914,q:'Europe goes to war. Whose side?',o:[['real','Joins Germany','Defeat in 1918 ends the empire. Britain and France take the Arab lands.'],['out','Stays out','It sells to both sides and keeps its army at home, as Spain and Sweden did.']]}],
+  build(k){const{y,is,now,was,give,lean,G}=k,O='Ottoman Empire',v=G.vienna!=='real',r=G.reform!=='real',c=G.charter!=='real',out=G.war!=='real',
+      hun=p=>p.x>14&&p.x<27&&p.y>44&&p.y<49.5&&((is(1683,O,'Principality of Upper Hungary','Principality of Transylvania')(p)&&is(1740,'Habsburg Monarchy')(p))||(is(1683,'Habsburg Monarchy')(p)&&p.x>15.2&&p.y>47&&p.y<48.8)),
+      nile=p=>(is(1850,'Muhammad Ali Dynasty')(p)&&is(1800,O)(p))||is(1925,'Kingdom of Egypt')(p),libya=p=>p.x>9&&p.x<26&&p.y>19&&p.y<34&&now('Italian Africa')(p),greece=p=>is(1800,O)(p)&&is(1850,'Kingdom of Greece')(p),lost=p=>is(1850,O)(p)&&now('Principality of Bulgaria','Kingdom of Bulgaria','Austria-Hungary','Russian Empire','British Empire','Kingdom of Greece')(p);
+    if(v&&(y>=1700&&y<=1800||(r&&y===1850)))give(O,hun);
+    if(v&&r&&y>=1880)give('Kingdom of Hungary',p=>hun(p)&&p.x>16.5);
+    if(v&&r&&y>=1880&&y<1925)lean(O,p=>hun(p)&&now('Kingdom of Hungary')(p));
+    if(r&&y>=1850&&y<1925){give(O,nile);if(y<1914||c)give(O,greece)}
+    if(c&&y===1880)give(O,lost);
+    if(c&&y===1914){give(O,is(1880,O,'Ottoman Tripolitania'));give(O,libya);if(r)give(O,lost);else lean(O,p=>is(1850,O)(p)&&now('Kingdom of Bulgaria')(p))}
+    if(y<=1740)lean(O,now('Crimean Khanate','Principality of Moldavia','Principality of Wallachia','Regency of Algiers','Beylik of Tunis','Karamanli Dynasty'));
+    if(y===1683||(v&&y<=1740))lean(O,now('Principality of Transylvania','Principality of Upper Hungary'));
+    if(y===1800)lean(O,now('Principality of Moldavia','Principality of Wallachia','Regency of Algiers','Beylik of Tunis','Karamanli Dynasty'));
+    if(y===1850)lean(O,now('Muhammad Ali Dynasty','Principality of Serbia','Beylik of Tunis','Ottoman Tripolitania'));
+    if(y===1880)lean(O,now('Khedivate of Egypt','Principality of Bulgaria','Beylik of Tunis','Ottoman Tripolitania'));
+    if(y===1925){if(out){give(O,p=>was(O)(p)||now('Republic of Turkey')(p));if(c){give(O,libya);lean(O,now('Kingdom of Bulgaria','Albania'))}}
+      else if(r&&c)give(O,p=>now('Republic of Turkey')(p)||(is(1914,O)(p)&&p.y>32.5&&p.y<38&&p.x>35&&p.x<46.5))}},
+  end(G){const v=G.vienna!=='real',r=G.reform!=='real',c=G.charter!=='real',out=G.war!=='real',n=sum([v,r,c]),w=v?' Vienna itself matters less than it seems: the empire could take the city but not hold it for good.':'';
+    if(!n&&!out)return['What really happened','','The empire loses the Balkans, then picks the losing side in 1914. Turkey is founded in its heartland in 1923, and Britain and France redraw the rest of the Middle East.'];
+    if(out&&r&&c)return['A great power in 1925','Long shot','The empire still runs from the Balkans to Yemen, with a parliament, a modern army and the oil of Iraq. Holding so many peoples together remains its hardest job.'+w];
+    if(out)return['The empire lives on','Possible',(c?'With a working parliament and no world war, it keeps Libya, Albania and the Arab lands.':r?'It loses the Balkans but keeps Egypt and the Arab lands.':'It has lost the Balkans, but it keeps the Arab lands.')+' There are no British or French borders in Syria and Iraq, and it sits on the oil just as the world starts to need it.'+w];
+    if(r&&c)return['Smaller, but still standing','Possible','The war still goes badly, but a stronger state gets a better peace. It loses Egypt and Arabia and keeps Anatolia, Syria and northern Iraq.'+w];
+    return['A better century, the same end','Quite plausible',(r&&v?'Hungary, Egypt and Greece stay Ottoman for longer.':r?'Egypt and Greece stay Ottoman for longer.':c?'The Balkans and Libya stay Ottoman for longer.':'Hungary stays Ottoman into the 1800s.')+(v&&c?' So does Hungary, until the early 1800s.':'')+' But joining Germany in 1914 still brings the whole empire down.']}
+},
+coldwar:{
+  title:'Can the Cold War end differently?',short:'Cold War',lead:'Union of Soviet Socialist Republics',view:{lon:70,lat:42,zoom:1.5},follow:['Union of Soviet Socialist Republics','United States of America','People\'s Republic of China','Republic of China','Russian Federation','Federal Republic of Germany'],
+  intro:'After 1945 most countries leaned towards Washington or Moscow. Here stripes show who sided with whom, through a treaty, troops or a dependent government.',
+  decisions:[
+    {id:'china',year:1947,q:'China’s civil war is close to a turning point. Who wins?',o:[['real','The Communists','Mao takes Beijing in 1949, and the Nationalists retreat to Taiwan.'],['nat','The Nationalists','They hold the north-east railways and cut corruption enough to keep their army together. China sides with America.']]},
+    {id:'germany',year:1952,q:'Stalin offers to reunite Germany if it stays neutral.',o:[['real','The West says no','It looks like a trick. Germany stays split for another 38 years.'],['yes','The offer is taken','Germany votes, reunites and joins neither side. There is no Berlin Wall.']]},
+    {id:'viet',year:1973,q:'American troops leave Vietnam. Does the south get what it was promised?',o:[['real','The aid is cut','The south runs short of fuel and shells, and falls in April 1975.'],['aid','The aid keeps coming','The south holds its line, much as South Korea did.']]},
+    {id:'union',year:1985,q:'The Soviet economy is stuck. How does Gorbachev fix it?',o:[['real','Free speech first','People say what they think. After a failed coup in 1991, the republics leave.'],['treaty','A looser union in time','The new union treaty is signed before the coup can stop it. Most republics stay in a lighter federation.'],['market','Markets first, like China','Shops fill up while the party keeps control. The union stays, and so does the secret police.']]}],
+  build(k){const{y,is,now,give,lean,G}=k,S='Union of Soviet Socialist Republics',A='United States of America',R='Russian Federation',C='Republic of China',F='Federal Republic of Germany',D='German Democratic Republic',U='Federated Republic of Germany',eu=box(-11,45,34,72),
+      nat=G.china!=='real',ger=G.germany!=='real',vi=G.viet!=='real',u=G.union,pact=['Republic of Poland','Czechoslovakia',D,'Hungarian People\'s Republic','Socialist Republic of Romania','People\'s Republic of Bulgaria'];
+    if(y>=1992&&u!=='real'){
+      if(u==='market'){give(S,p=>is(1988,S)(p)&&!(y===2010&&is(1992,'Republic of Estonia','Republic of Latvia','Republic of Lithuania')(p)));if(y===1992)k.copy(1988,p=>eu(p)&&is(1988,F,...pact)(p))}
+      else give(S,p=>is(1988,S)(p)&&!is(1992,'Republic of Estonia','Republic of Latvia','Republic of Lithuania','Georgia','Republic of Armenia','Republic of Moldova')(p)&&!(y===2010&&is(1992,'Ukraine')(p)))}
+    if(nat&&y>=1950){give(C,now('People\'s Republic of China'));if(y>=1960)give('Republic of Korea',now('Democratic People\'s Republic of Korea'))}
+    if(ger&&y>=1960)give(y<1992?F:U,p=>eu(p)&&now(D,F)(p));
+    if(vi&&y>=1988)give('Republic of Vietnam',is(1975,'Republic of Vietnam'));
+    if(y>=1950){ // who sided with America
+      lean(A,p=>now('Kingdom of Norway','Denmark','Netherlands','Kingdom of Belgium','Republic of Italy','Republic of Korea','Republic of the Philippines','Canada','Commonwealth of Australia','New Zealand')(p));
+      lean(A,p=>eu(p)&&now('British Empire','United Kingdom','Estado Novo','Portugal')(p));
+      if(y<=1960||y===2010)lean(A,p=>eu(p)&&now('French Fourth Republic','French Fifth Republic')(p));
+      if(!ger||y<1952)lean(A,p=>eu(p)&&now(F,U)(p));
+      if(y>=1960)lean(A,p=>now('Republic of Turkey','Kingdom of Greece','Greek junta','Third Hellenic Republic','Japan','Kingdom of Thailand','Republic of Vietnam','Pahlavi Dynasty')(p));
+      if(y>=1988)lean(A,p=>eu(p)&&now('Kingdom of Spain')(p));
+      if(nat&&y<=1988)lean(A,now(C));
+      if(y===2010&&u==='real')lean(A,p=>eu(p)&&now('Republic of Poland','Czech Republic','Slovakia','Hungary','Romania','Republic of Bulgaria','Republic of Estonia','Republic of Latvia','Republic of Lithuania','Republic of Croatia','Republic of Albania')(p))}
+    if(y>=1950&&(y<=1988||(y===1992&&u==='market')))lean(S,p=>eu(p)&&now(...pact)(p));
+    if(y===1950||y===1960)lean(S,now('People\'s Socialist Republic of Albania'));
+    if(y<=1988||(y===1992&&u==='market'))lean(S,now('Mongolian People\'s Republic','Mongolia'));
+    if(y>=1950&&y<=1988)lean(S,now('Democratic People\'s Republic of Korea','Communist Cuba','Democratic Republic of Vietnam','Socialist Republic of Vietnam','Communist Laos','People\'s Republic of Kampuchea'));
+    if(y===1988)lean(S,now('People\'s Republic of Angola','Mozambique','People\'s Democratic Republic of Yemen'));
+    if(y===1950)lean(S,now('People\'s Republic of China'));
+    if(y===2010)lean(u==='real'?R:S,now('Republic of Belarus','Republic of Armenia','Kazakhstan','Kyrgyzstan','Republic of Tajikistan',...(u==='treaty'?['Ukraine']:[])))},
+  end(G){const nat=G.china!=='real',ger=G.germany!=='real',vi=G.viet!=='real',u=G.union,n=sum([nat,ger,vi]),
+      more=(nat?' China sides with America from the start, so Korea is reunited under Seoul and Moscow has no large partner in Asia.':'')+(ger?' Germany sits out the whole contest as one neutral country.':'')+(vi?' Vietnam stays divided, with the south as an American ally.':'');
+    if(!n&&u==='real')return['What really happened','','The Soviet Union breaks into 15 countries in 1991 with little fighting. America is left as the only superpower, and China starts to catch up.'];
+    if(u==='market')return['The Soviet Union is still here','Long shot','Moscow gets richer without getting freer. It lets eastern Europe and the Baltics go in the end, but keeps the rest by force where it must.'+more];
+    if(u==='treaty')return['A smaller, looser union','Possible','The Baltics, Georgia, Armenia and Moldova leave, and Ukraine follows later. The rest stay in one federation, so Russia never has to face life without its empire.'+more];
+    return[n===3?'A much shorter contest':nat?'Moscow stands alone':ger?'No wall through Berlin':'Two Vietnams',n>1||nat?'Possible':'Quite plausible','The Soviet Union still breaks up in 1991.'+more]}
 }};
 export const realFlags=s=>Object.fromEntries(STORIES[s].decisions.map(d=>[d.id,'real']));
 
@@ -176,6 +277,7 @@ export function run(story,data,flags,ix){
     const k={f,y,G:flags,
       is:(yr,...n)=>{const g=F.indexOf(yr),s=set(n);if(g<0)throw Error('no date '+yr);return c=>s.has(c.own[g])||s.has(c.leaf[g])},
       now:(...n)=>{const s=set(n);return c=>s.has(own[c.i])},
+      was:(...n)=>{const s=set(n);return c=>!!f&&s.has(out[f-1].own[c.i])},
       give:(n,t)=>{const o=ix(n),hit=[];each(t,(c,i)=>hit.push(i));hit.forEach(i=>{own[i]=o;pat[i]=-1})},
       lean:(n,t)=>{const o=ix(n);each(t,(c,i)=>{if(own[i]!==o&&own[i]>=0)pat[i]=o})},
       copy:(yr,t)=>{const g=F.indexOf(yr),hit=[];each(t,(c,i)=>hit.push(i));hit.forEach(i=>{own[i]=cells[i].own[g];pat[i]=-1})},
