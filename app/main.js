@@ -1,6 +1,7 @@
 import {createAtlas} from './engine.js';
 import {SYMBOLS} from './symbols.js';
 import {initCompare} from './compare.js';
+import {initSandbox} from './sandbox.js';
 import {emblemSvg,EMBLEMS} from './emblems.js';
 
 const $=id=>document.getElementById(id);
@@ -102,7 +103,7 @@ function spark(){
   $('spark').innerHTML=`<line x1="0" x2="100" y1="14" y2="14" stroke="#151a2d" stroke-opacity=".25" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/><path fill="${col(sel)}" d="M0 100${v.map((a,k)=>`L${k/N*100} ${100-a/m*86}`).join('')}L100 100Z"/><line id="sparkNow" y1="0" y2="100" stroke="#151a2d" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
 }
 function closePage(){const back=$('page').contains(document.activeElement);sel=null;if(back)$('stage').focus({preventScroll:true});$('page').hidden=true;document.body.classList.remove('paged');atlas.select(null);pad()}
-function pad(){const o=sel!=null;atlas.setPadding(phone()?{top:o?70:120,left:8,right:8,bottom:o?innerHeight*.52:176}:{top:76,left:16,right:o?472:16,bottom:156})}
+function pad(){if(sand?.active)return sand.pad();const o=sel!=null;atlas.setPadding(phone()?{top:o?70:120,left:8,right:8,bottom:o?innerHeight*.52:176}:{top:76,left:16,right:o?472:16,bottom:156})}
 
 /* ---------- events ---------- */
 function openEvent(e,{fly=true}={}){
@@ -113,7 +114,7 @@ function openEvent(e,{fly=true}={}){
 function closeEvent(){curEvent=null;$('eventCard').hidden=true}
 
 /* ---------- search ---------- */
-let hits=[],hi=0,cmp=null;
+let hits=[],hi=0,cmp=null,sand=null;
 const findStates=s=>{const q=plain(s.trim()),score=n=>{const a=plain(n),i=a.indexOf(q);return i<0?0:a===q?4:i===0?3:/[\s'-]/.test(a[i-1])?2:q.length>2?1:0};return P.map((p,i)=>({i,s:Math.max(score(p[0]),score(p.src)),b:p[3]})).filter(o=>o.s).sort((a,b)=>b.s-a.s||b.b-a.b).slice(0,8).map(o=>o.i)};
 const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function parseYear(s){const m=s.trim().match(/^(-?\d{1,4})\s*(bce?|b\.c\.(?:e\.)?|ce|ad|a\.d\.)?$/i);if(!m)return null;let y=+m[1];if(/^b/i.test(m[2]||''))y=-Math.abs(y);return y&&y>=FIRST&&y<=LAST?y:null}
@@ -146,13 +147,14 @@ async function start(){
   atlas=await createAtlas({stage:$('stage'),polities:data,emblem,events:[],reducedMotion:calm,onProgress:(f,l)=>{$('bar').value=f;if(l)$('loadText').textContent=l}});
   window.atlasApp={atlas,openPage,closePage,openEvent,setYear,surprise,play,search,parseYear,fixYear,get year(){return year},get P(){return P},get events(){return events},get profiles(){return profiles},profileOf};
   const LAY={terrain:'Shaded terrain',labels:'Names',emblems:'Emblems',events:'Events',rivers:'Rivers'},on={terrain:true,labels:true,emblems:true,events:true,rivers:true};
-  $('layers').innerHTML='<h2>Show on the map</h2>'+Object.entries(LAY).map(([k,l])=>`<label><input type="checkbox" id="lay-${k}" checked>${l}</label>`).join('')+'<button id="cmpMenu">Compare empires</button><button id="aboutBtn">About and sources</button>';
+  $('layers').innerHTML='<h2>Show on the map</h2>'+Object.entries(LAY).map(([k,l])=>`<label><input type="checkbox" id="lay-${k}" checked>${l}</label>`).join('')+'<button id="cmpMenu">Compare empires</button><button id="sandMenu">Sandbox</button><button id="aboutBtn">About and sources</button>';
   $('layers').onchange=ev=>{on[ev.target.id.slice(4)]=ev.target.checked;atlas.setLayers({...on})};
   cmp=initCompare({P,atlas,med,esc,fmt,span,area,sizeLike,areaAt,fixYear,profileOf,findStates,openPage});window.atlasApp.compare=cmp;
+  sand=initSandbox({P,atlas,med,emblem,esc,area,areaAt,family,store,col,onEnter(){play(false);closePage();closeEvent();$('ranks').hidden=true;$('rankBtn').setAttribute('aria-expanded',false)},onLeave(){setYear(year);pad()}});window.atlasApp.sandbox=sand;$('sandBtn').onclick=()=>{play(false);sand.start()};$('sandMenu').onclick=()=>{$('layers').hidden=true;$('layersBtn').setAttribute('aria-expanded',false);play(false);sand.start()};
   $('cmpBtn').onclick=()=>{play(false);cmp.open()};$('cmpMenu').onclick=()=>{$('layers').hidden=true;$('layersBtn').setAttribute('aria-expanded',false);play(false);cmp.open()};
-  atlas.on('select',s=>{$('layers').hidden=true;s?openPage(s.idx,{fly:false}):(closePage(),closeEvent())});
+  atlas.on('select',s=>{$('layers').hidden=true;if(sand.active)return sand.pick(s?.idx);s?openPage(s.idx,{fly:false}):(closePage(),closeEvent())});
   atlas.on('event',e=>openEvent(e,{fly:false}));
-  atlas.on('hover',h=>{const t=$('tip');t.hidden=!h||matchMedia('(hover:none)').matches;if(t.hidden)return;t.innerHTML=`<b>${esc(P[h.idx][0])}</b><small>${h.leaf!=null&&h.leaf!==h.idx?esc(P[h.leaf][0])+'<br>':''}${esc(span(P[h.idx][1],P[h.idx][2]))}</small>`;t.style.left=Math.min(h.x+16,innerWidth-t.offsetWidth-8)+'px';t.style.top=Math.min(h.y+16,innerHeight-t.offsetHeight-8)+'px'});
+  atlas.on('hover',h=>{const t=$('tip');t.hidden=!h||matchMedia('(hover:none)').matches;if(t.hidden)return;t.innerHTML=sand.active?sand.tip(h.idx):`<b>${esc(P[h.idx][0])}</b><small>${h.leaf!=null&&h.leaf!==h.idx?esc(P[h.leaf][0])+'<br>':''}${esc(span(P[h.idx][1],P[h.idx][2]))}</small>`;t.style.left=Math.min(h.x+16,innerWidth-t.offsetWidth-8)+'px';t.style.top=Math.min(h.y+16,innerHeight-t.offsetHeight-8)+'px'});
   $('stage').onpointerleave=()=>$('tip').hidden=true;
   const mode=m=>{atlas.setMode(m);$('flat').setAttribute('aria-pressed',m==='flat');$('globe').setAttribute('aria-pressed',m==='globe');store.set('mode',m)};
   $('flat').onclick=()=>mode('flat');$('globe').onclick=()=>mode('globe');
@@ -177,7 +179,7 @@ async function start(){
   tr.onpointermove=e=>{if(drag)return go(at(e));if(e.pointerType==='touch')return;const y=fixYear(at(e)),g=$('ghost');g.hidden=false;g.style.left=toX(y)*100+'%';g.dataset.y=`${fmt(y)}, ${ERAS.findLast(e=>e[0]<=y)[1]}`;g.className=toX(y)>.85?'r':toX(y)<.15?'l':''};
   tr.onpointerup=tr.onpointercancel=()=>drag=false;tr.onpointerleave=()=>$('ghost').hidden=true;
   tr.onkeydown=e=>{const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1,PageUp:100,PageDown:-100}[e.key];if(d){e.preventDefault();play(false);setYear(year+d*(e.shiftKey?25:1),{dir:d})}else if(e.key==='Home'){e.preventDefault();setYear(FIRST)}else if(e.key==='End'){e.preventDefault();setYear(LAST)}};
-  addEventListener('keydown',e=>{if($('about').open||$('compare').open||/INPUT|BUTTON|A/.test(document.activeElement.tagName))return;if(e.key==='Escape'&&!$('layers').hidden){$('layers').hidden=true;$('layersBtn').focus();return}if(e.key===' '){e.preventDefault();play()}else if(e.key==='Escape'){if(curEvent)closeEvent();else if(sel!=null)closePage()}else if(e.key==='/'){e.preventDefault();q.focus()}});
+  addEventListener('keydown',e=>{if(sand.active||$('sandStart').open||$('about').open||$('compare').open||/INPUT|BUTTON|A/.test(document.activeElement.tagName))return;if(e.key==='Escape'&&!$('layers').hidden){$('layers').hidden=true;$('layersBtn').focus();return}if(e.key===' '){e.preventDefault();play()}else if(e.key==='Escape'){if(curEvent)closeEvent();else if(sel!=null)closePage()}else if(e.key==='/'){e.preventDefault();q.focus()}});
   new ResizeObserver(()=>{ticks();pad()}).observe(tr);
   document.fonts?.ready.then(()=>{ticks();atlas.redraw()});
   pad();if(store.get('mode')==='globe')mode('globe');setYear(parseYear(store.get('year')||'')||1279,{animate:false});

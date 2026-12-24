@@ -196,7 +196,15 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
 
   // ---------- year state ----------
   const yearCache = new Map();
+  // A sandbox world replaces the recorded borders: provinces whose owners can change
+  let world = null; const packs = new Map();
+  function worldState() {
+    if (world.s) return world.s; const roots = new Map();
+    for (const r of world.recs) { let g = roots.get(r.r); if (!g) roots.set(r.r, g = { idx: r.r, recs: [], area: 0 }); g.recs.push(r); g.area += r.area; }
+    return world.s = { key: world.key, list: world.recs, roots: [...roots.values()].sort((a, b) => b.area - a.area), byRoot: roots, lines: null };
+  }
   function stateAt(y) {
+    if (world) return worldState();
     let s = yearCache.get(y); if (s) return s;
     const list = recs.filter(r => r.from <= y && r.to >= y), key = list.map(r => r.id).join();
     for (const o of yearCache.values()) if (o.key === key) { yearCache.set(y, o); return o; }
@@ -623,6 +631,17 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
       const g = shapeRecs(idx, y); if (!g) return false; const bs = bodies(g), M = bs[0]; if (!M) return false; let { x0, x1, y0, y1 } = M; for (const b of bs) if (b.A > M.A * 0.12) { const a0 = Math.min(x0, b.x0), a1 = Math.max(x1, b.x1); if (a1 - a0 < 110) { x0 = a0; x1 = a1; y0 = Math.min(y0, b.y0); y1 = Math.max(y1, b.y1); } }
       const w = Math.max(80, W - pad.left - pad.right), h = Math.max(80, H - pad.top - pad.bottom), Y0 = mill(y0), Y1 = mill(y1), lat = unmill((Y0 + Y1) / 2); const c = mode === 'globe' ? Math.cos(lat * RAD) : 1, hy = mode === 'globe' ? (y1 - y0) * RAD : Y1 - Y0;
       const s = Math.min(w * 0.72 / Math.max(0.03, (x1 - x0) * RAD * c), h * 0.72 / Math.max(0.03, hy)); api.flyTo({ lon: (x0 + x1) / 2, lat, zoom: clamp(s / base1(), 1, 9) }); return true;
+    },
+    /** Loads a province file made by tools/provinces.mjs. */
+    async loadWorld(file) {
+      if (packs.has(file)) return packs.get(file); const d = decode(await grab(new URL(file, base), () => {}), polities), k = arcs.length, id = 1e6 * (packs.size + 1);
+      for (const a of d.arcs) { coastal(a); arcs.push(a); } for (const r of d.recs) { r.id += id; r.polys = r.polys.map(pl => pl.map(q => q.map(a => a < 0 ? ~(~a + k) : a + k))); }
+      packs.set(file, d.recs); return d.recs;
+    },
+    /** Shows provinces with these owners, or the recorded borders again when recs is null. */
+    setWorld(recs, owners) {
+      if (recs) { recs.forEach((r, i) => { r.n = r.r = owners[i]; }); world = { recs, key: 'w' + owners.join(), s: null }; } else world = null;
+      hov = hovLeaf = null; needYear = true; ovDirty = true; kick();
     },
     select(idx) { idx = idx ?? null; if (idx === sel) return; sel = idx; needYear = true; ovDirty = true; kick(); },
     visible: () => stateAt(year).roots.map(g => { const b = bodies(g)[0], L = b && layout(g.idx, b, false); return { idx: g.idx, area: g.area, lon: L ? wrapLon(L.mx * DEG) : b ? (b.x0 + b.x1) / 2 : 0, lat: L ? L.lat : b ? (b.y0 + b.y1) / 2 : 0 }; }),
