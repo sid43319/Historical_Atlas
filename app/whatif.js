@@ -1,5 +1,8 @@
 // What if: flip real turning points and see the map and influence that follow, or redraw any empire by hand.
 import {STORIES,realFlags,run,totals} from './whatif-stories.js';
+import {trueShape} from './compare.js';
+// the year whose outline stands for each story on its card
+const FACE={ww2:1942,rome:400,mongol:1279,chola:1030,maratha:1760,napoleon:1812,ottoman:1683,coldwar:1975};
 const X='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',PLAY='M7 4.5v15l13-7.5z',PAUSE='M6 4.5h4.4v15H6zM13.6 4.5H18v15h-4.4z';
 const FREE=[['Roman Empire',117],['Gupta Empire',414],['Mali Empire',1340],['Inca Empire',1500],['Ottoman Empire',1683],['Napoleonic Empire',1812]];
 export function initWhatIf({P,atlas,med,emblem,esc,fmt,area,areaAt,store,col,calm,findStates,setAtlasYear,onEnter,onLeave}){
@@ -9,12 +12,19 @@ export function initWhatIf({P,atlas,med,emblem,esc,fmt,area,areaAt,store,col,cal
   let me=null,yr=0,pieces=null,first=null,own=null,pat=null,tool='take',undo=[]; // redraw
   const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1);
 
+  const faces={};
+  // the heartland only: far-off islands and colonies would shrink the outline to a speck
+  const heart=ps=>{const b=ps.map(p=>{const x=p[0].map(q=>q[0]),y=p[0].map(q=>q[1]),x0=Math.min(...x),x1=Math.max(...x),y0=Math.min(...y),y1=Math.max(...y);return{p,x:(x0+x1)/2,y:(y0+y1)/2,w:x1-x0,h:y1-y0}}),B=b.reduce((a,c)=>c.w*c.h>a.w*a.h?c:a,b[0]);return b.filter(c=>c.w*c.h>B.w*B.h*.002&&Math.hypot(c.x-B.x,c.y-B.y)<Math.hypot(B.w,B.h)*.85).map(c=>c.p)};
+  function face(id){if(faces[id])return faces[id];const i=ix(STORIES[id].lead),polys=heart(atlas.shape(i,FACE[id],true));if(!polys.length)return med(i);
+    const s=trueShape(polys),w=s.x1-s.x0,h=s.y1-s.y0,W=116,H=84,k=Math.min((W-20)/w,(H-20)/h);
+    return faces[id]=`<svg class="face" viewBox="${s.x0-(W/k-w)/2} ${s.y0-(H/k-h)/2} ${W/k} ${H/k}" aria-hidden="true"><path d="${s.d}" fill="${col(i)}" stroke="#fff" stroke-width="${.9/k}" fill-rule="evenodd"/></svg>`}
+
   /* ---------- choosing ---------- */
   function start(){
     const last=(()=>{try{return JSON.parse(store.get('redraw')||'null')}catch{return null}})();
     dlg.innerHTML=`<div class="ch"><h2 id="wiTitle" tabindex="-1">What if?</h2><button class="x" data-close aria-label="Close">${X}</button></div>
     <p class="lead">Change a few real turning points and watch the map go another way.</p>
-    <div class="stories">${Object.entries(STORIES).map(([id,s])=>{const i=ix(s.lead);return`<button data-s="${id}" style="--c:${col(i)}">${med(i)}<span><small>${esc(s.short)}</small><b>${esc(s.title)}</b></span></button>`}).join('')}</div>
+    <div class="stories">${Object.entries(STORIES).map(([id,s])=>{return`<button data-s="${id}">${face(id)}<span><small>${esc(s.short)}</small><b>${esc(s.title)}</b></span></button>`}).join('')}</div>
     <h3>Or redraw any empire yourself</h3><p>Pick one, then click the lands it should rule or influence.</p>
     <div class="any"><input id="wiFind" type="text" placeholder="Search for any state" autocomplete="off" spellcheck="false" aria-label="Search for a state to redraw"></div>
     <div class="chips" id="wiChips"></div>${last&&bySrc.has(last.me)?`<div class="acts"><button data-last>Continue ${esc(N(bySrc.get(last.me)))}, ${esc(fmt(last.yr))}</button></div>`:''}`;
@@ -47,14 +57,14 @@ export function initWhatIf({P,atlas,med,emblem,esc,fmt,area,areaAt,store,col,cal
   const key=(line)=>`<p class="key"><span><i></i>Rules</span><span><i class="st"></i>Influences</span>${line?'<span><u></u>In reality</span>':''}</p>`;
   function show(){
     if(mode==='free')return showFree();
-    const S=STORIES[story],y=el.scrollTop,f=now(),act=document.activeElement?.closest?.('#wi,#wiDock')&&document.activeElement.dataset.k,i=ix(S.lead),[h,odds,txt]=mine.end;
-    el.innerHTML=`<div class="top" style="--c:${col(i)};--s:${P[i][10]}"><span class="em">${emblem(i)}</span><div><h2 tabindex="-1">${esc(S.title)}</h2></div></div><div class="in">
-    <section class="res"><small>${mine.real?'How it went':`How it could turn out${odds?`. ${esc(odds)}`:''}`}</small><h3>${esc(h)}</h3><p>${esc(txt)}</p></section>
-    <section><h3>Turning points</h3><p>${esc(S.intro)}</p>${S.decisions.map(d=>`<fieldset><legend><b>${d.year}</b>${esc(d.q)}</legend>${d.o.map(([o,t,s])=>{const on=flags[d.id]===o;return`<button data-d="${d.id}" data-o="${o}" data-k="${d.id}-${o}" aria-pressed="${on}"><span>${esc(t)}${o==='real'?'<em>What happened</em>':''}</span>${on?`<small>${esc(s)}</small>`:''}</button>`}).join('')}</fieldset>`).join('')}${mine.real?'':'<div class="acts"><button data-reset data-k="reset">Put history back</button></div>'}</section>
+    const off=mine.frames.map((m,n)=>!real&&m.own.some((o,i)=>o!==base.frames[n].own[i]||m.pat[i]!==base.frames[n].pat[i])),S=STORIES[story],y=el.scrollTop,f=now(),act=document.activeElement?.closest?.('#wi,#wiDock')&&document.activeElement.dataset.k,i=ix(S.lead),[h,odds,txt]=mine.end;
+    el.innerHTML=`<div class="top" style="--c:${col(i)};--s:${P[i][10]}"><span class="em">${emblem(i)}</span><div><p>${esc(S.title)}</p><h2 tabindex="-1">${esc(h)}</h2></div></div><div class="in">
+    <section class="res">${odds?`<span class="odds">${esc(odds)}</span>`:''}<p>${esc(txt)}</p></section>
+    <section><h3>Turning points</h3><p>${esc(S.intro)}</p>${S.decisions.map(d=>`<fieldset><legend><b>${d.year}</b>${esc(d.q)}</legend>${d.o.map(([o,t,s])=>{const on=flags[d.id]===o;return`<button data-d="${d.id}" data-o="${o}" data-k="${d.id}-${o}" aria-pressed="${on}"${o==='real'?'':' class="alt"'}><span>${esc(t)}${o==='real'?'<em>What happened</em>':''}</span>${on?`<small>${esc(s)}</small>`:''}</button>`}).join('')}</fieldset>`).join('')}${mine.real?'':'<div class="acts"><button data-reset data-k="reset">Put history back</button></div>'}</section>
     <section><h3>Power in ${f.year}${real?', real history':''}</h3>${key(!mine.real&&!real)}${powers()}</section>
     <section><p class="src">Borders up to each change come from Cliopatria. What follows is a judgement made for this atlas, kept simple on purpose, and historians would argue over all of it. Striped land is influenced, not ruled.</p></section></div>`;
     el.scrollTop=y;
-    dock.innerHTML=`<button class="play" data-play data-k="play" aria-label="${timer?'Pause':'Play from the start'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${timer?PAUSE:PLAY}"/></svg></button><div class="yrs" role="group" aria-label="Date">${mine.frames.map((q,n)=>`<button data-f="${n}" data-k="f${n}" aria-pressed="${n===k}">${q.year}</button>`).join('')}</div>
+    dock.innerHTML=`<button class="play" data-play data-k="play" aria-label="${timer?'Pause':'Play from the start'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${timer?PAUSE:PLAY}"/></svg></button><div class="yrs" role="group" aria-label="Date">${mine.frames.map((q,n)=>`<button data-f="${n}" data-k="f${n}" aria-pressed="${n===k}"${off[n]?` class="off" title="Differs from real history"`:''}>${q.year}</button>`).join('')}</div>
     <div class="go"><div class="seg" role="group" aria-label="Which history"><button data-v="mine" data-k="mine" aria-pressed="${!real}">Your version</button><button data-v="real" data-k="real" aria-pressed="${real}">Real history</button></div><button data-new data-k="new">Stories</button><button data-leave data-k="leave">Close</button></div>`;
     dock.querySelector('[data-f][aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'});
     if(act)(el.querySelector(`[data-k="${act}"]`)||dock.querySelector(`[data-k="${act}"]`)||el.querySelector('h2')).focus({preventScroll:true});map();

@@ -69,11 +69,12 @@ function openPage(i,{fly=true,jump=false}={}){
   const holes=gaps(i);
   el.innerHTML=`<div class="top"><span class="em">${emblem(i)}</span><div><h2 tabindex="-1">${esc(p[0])}</h2><p>Mapped ${esc(span(p[1],p[2]))}</p></div><button id="grow" aria-expanded="false" aria-label="Expand details"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14.5 6-6 6 6"/></svg></button><button id="shut" aria-label="Close details"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="in">
   ${pr?`<div>${plain(pr.title)!==plain(p[0])?`<h3>Part of the story of ${esc(pr.title)}</h3>`:''}<p class="lead">${esc(pr.blurb)}</p></div>`:`<p class="lead">${esc(summary(i))}</p>`}
+  <div class="acts do"><button data-cmp>Compare</button><button data-redraw>Redraw</button>${p[6]?`<a href="https://en.wikipedia.org/wiki/${encodeURIComponent(p[6].replace(/ /g,'_'))}" target="_blank" rel="noopener">Wikipedia</a>`:''}</div>
   <section><div class="facts" id="facts"></div>
   <p class="src">Measured from the drawn borders, so approximate${p[1]<-1000?'. This early, borders are rough sketches':''}. Source: <a href="https://github.com/Seshat-Global-History-Databank/cliopatria" target="_blank" rel="noopener">Cliopatria</a>.</p></section>
   ${pop?`<section><small>Population around ${esc(fmt(pop.year))}</small><b class="num">${pop.low===pop.high?(+pop.low).toLocaleString('en'):`${+pop.low} to ${+pop.high}`} ${esc(pop.unit)}</b><p class="src">Historical estimate or count. Source: ${esc(pop.source)}. ${esc(pop.note)}</p></section>`:''}
   <section><h3>Land area over time</h3><div class="plot"><span id="yMax"></span><svg id="spark" role="img" aria-label="Land area over time, in square kilometres. Click to go to a year."></svg><div class="xs"><span>${esc(fmt(sparkSpan()[0]))}</span><span>${esc(fmt(sparkSpan()[1]))}</span></div></div><p class="src">Click the chart to go to that year.${family(i).length>1?` It joins ${family(i).length} mapped states in this story and shows the largest at each date.`:''}${holes.length?` No borders in the source for ${esc(holes.slice(0,3).map(g=>span(...g)).join(', '))}${holes.length>3?` and ${holes.length-3} shorter breaks`:''}.`:''}</p>
-  <div class="acts"><button data-peak>Go to peak, ${esc(fmt(p[4]))}</button><button data-cmp>Compare</button><button data-redraw>Redraw</button>${p[6]?`<a href="https://en.wikipedia.org/wiki/${encodeURIComponent(p[6].replace(/ /g,'_'))}" target="_blank" rel="noopener">Wikipedia</a>`:''}</div></section>
+  <div class="acts"><button data-peak>Go to peak, ${esc(fmt(p[4]))}</button></div></section>
   ${pr?.milestones?.length?`<section class="steps"><h3>Turning points</h3>${pr.milestones.map(m=>`<button data-y="${+m.year}"><b>${esc(fmt(m.year))}</b><span>${esc(m.text)}</span></button>`).join('')}</section>`:''}
   <div class="more">
   ${pr?.rulers?.length?`<details><summary>Rulers to know</summary><div class="steps">${pr.rulers.map(m=>`<button data-y="${+m.from}"><b>${esc(m.from===m.to?`c. ${fmt(m.from)}`:m.from<0&&m.to<0?`${-m.from}–${-m.to} BCE`:m.from<0?`${-m.from} BCE–${m.to}`:`${m.from}–${m.to}`)}</b><span>${esc(m.name)}<br><small>${esc(m.note)}</small></span></button>`).join('')}</div></details>`:''}
@@ -91,7 +92,7 @@ const famArea=(i,y)=>Math.max(...family(i).map(j=>areaAt(j,y)));
 function pageNow(){
   if(!$('facts'))return;
   const p=P[sel],a=famArea(sel,year),j=present(sel),v=atlas.visible(),r=v.findIndex(o=>o.idx===j)+1;
-  $('facts').innerHTML=`<div><small>Land area, ${esc(fmt(year))}</small><b>${j!=null?area(a):'Not on the map'}</b><small>${j!=null?sizeLike(a):'Move the timeline to '+esc(span(p[1],p[2]))}${r?`. Number ${r} of ${v.length} mapped`:''}</small></div><div><small>Largest, ${esc(fmt(p[4]))}</small><b>${area(p[3])}</b><small>${sizeLike(p[3])}</small></div>`;
+  $('facts').innerHTML=`<div><small>Land area, ${esc(fmt(year))}</small><b>${j!=null?area(a):'Not on the map'}</b><small>${j!=null?sizeLike(a):'Move the timeline to '+esc(span(p[1],p[2]))}</small>${r?`<small>Number ${r} of ${v.length} mapped</small>`:''}</div><div><small>Largest, ${esc(fmt(p[4]))}</small><b>${area(p[3])}</b><small>${sizeLike(p[3])}</small></div>`;
   const l=$('sparkNow'),[f,t]=sparkSpan();if(l){const x=Math.max(0,Math.min(100,(year-f)/(t-f||1)*100));l.setAttribute('x1',x);l.setAttribute('x2',x)}
   if(j!=null)atlas.select(j);
 }
@@ -123,8 +124,9 @@ function search(s){
     const score=n=>{const a=plain(n),i=a.indexOf(q);return i<0?0:a===q?4:i===0?3:/[\s'-]/.test(a[i-1])?2:q.length>2?1:0};
     const e=P.map((p,i)=>({k:'p',i,s:Math.max(score(p[0]),score(p.src),profileOf[i]?score(profileOf[i].title)*.9:0),b:p[3]})).filter(o=>o.s).sort((a,b)=>b.s-a.s||b.b-a.b).slice(0,8);
     const v=events.map(e=>({k:'e',e,s:score(e.title)})).filter(o=>o.s).sort((a,b)=>b.s-a.s||b.e.weight-a.e.weight).slice(0,5);hits.push(...e,...v)}
-  hi=0;const el=$('hits');el.hidden=!q;$('q').setAttribute('aria-expanded',!!q);
-  el.innerHTML=hits.length?hits.map((h,n)=>`<li role="option" id="hit${n}" data-n="${n}" aria-selected="${n===hi}">${h.k==='p'?`${med(h.i)}<span>${esc(P[h.i][0])}<small>${esc(span(P[h.i][1],P[h.i][2]))}</small></span>`:h.k==='e'?`<span>${esc(h.e.title)}<small>Event, ${esc(fmt(h.e.year))}</small></span>`:`<span>Go to ${esc(fmt(h.y))}</span>`}</li>`).join(''):'<li>No match. Try a shorter name, or a year like 323 BCE.</li>';
+  else hits=atlas.visible().slice(0,6).map(o=>({k:'p',i:o.idx}));
+  hi=0;const el=$('hits');el.hidden=!hits.length&&!q;$('q').setAttribute('aria-expanded',!el.hidden);
+  el.innerHTML=(q?'':`<li class="src" role="presentation">On the map in ${esc(fmt(year))}</li>`)+(hits.length?hits.map((h,n)=>`<li role="option" id="hit${n}" data-n="${n}" aria-selected="${n===hi}">${h.k==='p'?`${med(h.i)}<span>${esc(P[h.i][0])}<small>${esc(span(P[h.i][1],P[h.i][2]))}</small></span>`:h.k==='e'?`<span>${esc(h.e.title)}<small>Event, ${esc(fmt(h.e.year))}</small></span>`:`<span>Go to ${esc(fmt(h.y))}</span>`}</li>`).join(''):'<li>No match. Try a shorter name, or a year like 323 BCE.</li>');
 }
 function pick(h){if(!h)return;$('hits').hidden=true;$('q').setAttribute('aria-expanded',false);$('q').value='';$('q').blur();if(h.k==='y'){play(false);setYear(h.y)}else if(h.k==='p')openPage(h.i);else openEvent(h.e)}
 
@@ -147,11 +149,11 @@ async function start(){
   atlas=await createAtlas({stage:$('stage'),polities:data,emblem,events:[],reducedMotion:calm,onProgress:(f,l)=>{$('bar').value=f;if(l)$('loadText').textContent=l}});
   window.atlasApp={atlas,openPage,closePage,openEvent,setYear,surprise,play,search,parseYear,fixYear,get year(){return year},get P(){return P},get events(){return events},get profiles(){return profiles},profileOf};
   const LAY={terrain:'Shaded terrain',labels:'Names',emblems:'Emblems',events:'Events',rivers:'Rivers'},on={terrain:true,labels:true,emblems:true,events:true,rivers:true};
-  $('layers').innerHTML='<h2>Show on the map</h2>'+Object.entries(LAY).map(([k,l])=>`<label><input type="checkbox" id="lay-${k}" checked>${l}</label>`).join('')+'<button id="cmpMenu">Compare empires</button><button id="wiMenu">What if?</button><button id="aboutBtn">About and sources</button>';
+  $('layers').innerHTML='<h2>Show on the map</h2>'+Object.entries(LAY).map(([k,l])=>`<label><input type="checkbox" id="lay-${k}" checked>${l}</label>`).join('')+'<button id="luckMenu">Surprise me</button><button id="aboutBtn">About and sources</button>';
   $('layers').onchange=ev=>{on[ev.target.id.slice(4)]=ev.target.checked;atlas.setLayers({...on})};
   cmp=initCompare({P,atlas,med,esc,fmt,span,area,sizeLike,areaAt,fixYear,profileOf,findStates,openPage});window.atlasApp.compare=cmp;
-  wi=initWhatIf({P,atlas,med,emblem,esc,fmt,area,areaAt,store,col,calm,findStates,setAtlasYear:y=>setYear(y,{animate:false}),onEnter(){play(false);closePage();closeEvent();$('ranks').hidden=true;$('rankBtn').setAttribute('aria-expanded',false)},onLeave(){setYear(year);pad()}});window.atlasApp.whatif=wi;$('wiBtn').onclick=()=>{play(false);wi.start()};$('wiMenu').onclick=()=>{$('layers').hidden=true;$('layersBtn').setAttribute('aria-expanded',false);play(false);wi.start()};
-  $('cmpBtn').onclick=()=>{play(false);cmp.open()};$('cmpMenu').onclick=()=>{$('layers').hidden=true;$('layersBtn').setAttribute('aria-expanded',false);play(false);cmp.open()};
+  wi=initWhatIf({P,atlas,med,emblem,esc,fmt,area,areaAt,store,col,calm,findStates,setAtlasYear:y=>setYear(y,{animate:false}),onEnter(){play(false);closePage();closeEvent();$('ranks').hidden=true;$('rankBtn').setAttribute('aria-expanded',false)},onLeave(){setYear(year);pad()}});window.atlasApp.whatif=wi;$('wiBtn').onclick=()=>{play(false);wi.start()};$('luckMenu').onclick=()=>{$('layers').hidden=true;$('layersBtn').setAttribute('aria-expanded',false);surprise()};
+  $('cmpBtn').onclick=()=>{play(false);cmp.open()};
   atlas.on('select',s=>{$('layers').hidden=true;if(wi.active)return wi.pick(s);s?openPage(s.idx,{fly:false}):(closePage(),closeEvent())});
   atlas.on('event',e=>openEvent(e,{fly:false}));
   atlas.on('hover',h=>{const t=$('tip');t.hidden=!h||matchMedia('(hover:none)').matches;if(t.hidden)return;t.innerHTML=wi.active?wi.tip(h):`<b>${esc(P[h.idx][0])}</b><small>${h.leaf!=null&&h.leaf!==h.idx?esc(P[h.leaf][0])+'<br>':''}${esc(span(P[h.idx][1],P[h.idx][2]))}</small>`;t.style.left=Math.min(h.x+16,innerWidth-t.offsetWidth-8)+'px';t.style.top=Math.min(h.y+16,innerHeight-t.offsetHeight-8)+'px'});
@@ -161,16 +163,16 @@ async function start(){
   $('zin').onclick=()=>atlas.zoomBy(1.6);$('zout').onclick=()=>atlas.zoomBy(1/1.6);$('zhome').onclick=()=>atlas.resetView();
   $('surprise').onclick=surprise;$('aboutBtn').onclick=()=>{$('layers').hidden=true;$('layersBtn').setAttribute('aria-expanded',false);$('about').showModal()};
   $('prev').onclick=()=>{play(false);setYear(year-1,{dir:-1})};$('next').onclick=()=>{play(false);setYear(year+1)};
-  $('layersBtn').onclick=()=>{const l=$('layers');l.hidden=!l.hidden;$('layersBtn').setAttribute('aria-expanded',!l.hidden)};
+  $('layersBtn').onclick=()=>{const l=$('layers');l.hidden=!l.hidden;$('ranks').hidden=true;$('rankBtn').setAttribute('aria-expanded',false);$('layersBtn').setAttribute('aria-expanded',!l.hidden)};
   $('play').onclick=()=>play();$('speed').onclick=()=>{rate=SPEEDS[(SPEEDS.indexOf(rate)+1)%SPEEDS.length];$('speed').textContent=(rate===.5?'½':rate)+'×'};
-  $('rankBtn').onclick=()=>{const l=$('ranks');l.hidden=!l.hidden;$('rankBtn').setAttribute('aria-expanded',!l.hidden)};
+  $('rankBtn').onclick=()=>{const l=$('ranks');l.hidden=!l.hidden;$('layers').hidden=true;$('layersBtn').setAttribute('aria-expanded',false);$('rankBtn').setAttribute('aria-expanded',!l.hidden)};
   $('ranks').onclick=e=>{const b=e.target.closest('[data-i]');if(b)openPage(+b.dataset.i)};
   $('page').onclick=e=>{const b=e.target.closest('button');if(e.target.closest('#spark')){const r=$('spark').getBoundingClientRect(),[f,t]=sparkSpan();play(false);setYear(f+(t-f)*(e.clientX-r.left)/r.width);focus(sel);return}
     if(!b)return;if(b.id==='shut')closePage();else if('redraw'in b.dataset){const j=present(sel);wi.redraw(j??sel,j!=null?year:P[sel][4])}else if(b.id==='grow'){const t=$('page').classList.toggle('tall');b.setAttribute('aria-expanded',t);b.setAttribute('aria-label',t?'Shrink details':'Expand details')}else if(b.dataset.i)openPage(+b.dataset.i);else if(b.dataset.y){play(false);setYear(+b.dataset.y);focus(sel)}else if('cmp'in b.dataset)cmp.open(sel);else if('peak'in b.dataset){play(false);setYear(P[sel][4]);focus(sel)}};
   $('eventCard').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.className==='x')closeEvent();else if(events[+b.dataset.e])openEvent(events[+b.dataset.e])};
-  const q=$('q');q.oninput=()=>search(q.value);q.onfocus=()=>q.value&&search(q.value);q.onblur=()=>setTimeout(()=>$('hits').hidden=true,150);
+  const q=$('q');q.oninput=()=>search(q.value);q.onfocus=()=>search(q.value);q.onblur=()=>setTimeout(()=>$('hits').hidden=true,150);
   $('hits').onpointerdown=e=>{const l=e.target.closest('[data-n]');e.preventDefault();if(l)pick(hits[+l.dataset.n])};
-  q.onkeydown=e=>{if(e.key==='Enter')pick(hits[hi]);else if(e.key==='Escape'){q.value='';q.blur()}else if(/^Arrow(Up|Down)$/.test(e.key)&&hits.length){e.preventDefault();hi=(hi+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;[...$('hits').children].forEach((l,n)=>l.setAttribute('aria-selected',n===hi));$('hits').children[hi].scrollIntoView({block:'nearest'});q.setAttribute('aria-activedescendant','hit'+hi)}};
+  q.onkeydown=e=>{if(e.key==='Enter')pick(hits[hi]);else if(e.key==='Escape'){q.value='';q.blur()}else if(/^Arrow(Up|Down)$/.test(e.key)&&hits.length){e.preventDefault();hi=(hi+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;const o=[...$('hits').querySelectorAll('[data-n]')];o.forEach((l,n)=>l.setAttribute('aria-selected',n===hi));o[hi].scrollIntoView({block:'nearest'});q.setAttribute('aria-activedescendant','hit'+hi)}};
   const yi=$('year');yi.onfocus=()=>{play(false);yi.select()};yi.onkeydown=e=>{if(e.key==='Enter'){const y=parseYear(yi.value);yi.blur();if(y)setYear(y)}else if(e.key==='Escape')yi.blur()};yi.onblur=()=>setTimeout(()=>yi.value=fmt(year));
   // timeline
   const tr=$('track');let drag=false,raf=0,want=0;const at=e=>{const r=tr.getBoundingClientRect();return toY(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)))};
