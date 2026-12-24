@@ -379,12 +379,17 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
         for (const r of g.recs) { const b = info(r); if (b.x1 * RAD < X0 || b.x0 * RAD > X1 || mill(b.y1) < y0 || mill(b.y0) > y1) continue; if (!one) one = recPath(r); else { if (!path) { path = new Path2D(one); } path.addPath(recPath(r)); } }
         if (one) px.fill(path || one);
       }
+      if (world && world.pats) for (const [who, rs] of world.pats) { // stripes in the colour of the power that has influence there
+        const path = new Path2D(); for (const r of rs) { const b = info(r); if (b.x1 * RAD < X0 || b.x0 * RAD > X1) continue; path.addPath(recPath(r)); }
+        const u = dpr * 5, c = document.createElement('canvas'); c.width = c.height = Math.round(u * 2); const q = c.getContext('2d'), z = c.width; q.strokeStyle = P[who][9]; q.lineWidth = z * 0.36; q.beginPath(); for (const o of [-z, 0, z]) { q.moveTo(o - 2, z + 2); q.lineTo(o + z + 2, -2); } q.stroke();
+        const pt = px.createPattern(c, 'repeat'); pt.setTransform(new DOMMatrix().scale(1 / d, 1 / d)); px.fillStyle = pt; px.globalAlpha = 0.6; px.fill(path); px.globalAlpha = 1;
+      }
       px.globalCompositeOperation = 'source-atop'; const zf = clamp(k / 420, 0.55, 1.7);
       
       if (layers.rivers) { px.strokeStyle = 'rgba(60,90,150,.22)'; px.lineWidth = lw(clamp(k / 900, 0.35, 1.3)); px.stroke(riverPath); }
       px.globalCompositeOperation = 'source-over';
       if (layers.rivers) { px.strokeStyle = 'rgba(110,140,195,.30)'; px.stroke(riverPath); }
-      px.strokeStyle = 'rgba(255,255,255,.5)'; px.lineWidth = lw(0.7 * zf); px.stroke(L.inner);
+      px.strokeStyle = 'rgba(255,255,255,.5)'; px.lineWidth = lw(0.7 * zf); if (!world || !world.plain) px.stroke(L.inner);
       px.strokeStyle = 'rgba(255,255,255,.96)'; px.lineWidth = lw(clamp(1.35 * zf, 0.9, 2.2)); px.stroke(L.outer);
     }
     const t1 = performance.now();
@@ -591,11 +596,11 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
   // ---------- input ----------
   const ptr = new Map(); let moved = 0, track = [], pinch = null, lastTap = null;
   const loc = e => { const r = ovc.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  const at = (lon, lat) => { const s = stateAt(year); lon = wrapLon(lon); for (let i = s.roots.length - 1; i >= 0; i--) for (const r of s.roots[i].recs) { const b = info(r); if (lon < b.x0 || lon > b.x1 || lat < b.y0 || lat > b.y1) continue; for (let k = 0; k < r.polys.length; k++) { const q = b.ps[k]; if (lon >= q.x0 && lon <= q.x1 && lat >= q.y0 && lat <= q.y1 && inPoly(r.polys[k], lon, lat)) return { root: r.r, leaf: r.n }; } } return null; };
+  const at = (lon, lat) => { const s = stateAt(year); lon = wrapLon(lon); for (let i = s.roots.length - 1; i >= 0; i--) for (const r of s.roots[i].recs) { const b = info(r); if (lon < b.x0 || lon > b.x1 || lat < b.y0 || lat > b.y1) continue; for (let k = 0; k < r.polys.length; k++) { const q = b.ps[k]; if (lon >= q.x0 && lon <= q.x1 && lat >= q.y0 && lat <= q.y1 && inPoly(r.polys[k], lon, lat)) return { root: r.r, leaf: r.n, pat: r.pat ?? -1 }; } } return null; };
   const pinAt = (x, y) => { for (let i = pins.length - 1; i >= 0; i--) { const p = pins[i]; if (y > p.y - p.r - 3 && y < p.y + p.r + 3 && x > (p.x0 ?? p.x - p.r) - 3 && x < (p.x1 ?? p.x + p.r) + 3) return p; } return null; };
   function doHover(e) {
     const [x, y] = loc(e), pin = pinAt(x, y), q = pin ? null : unproj(x, y), h = q && at(q.lon, q.lat); ovc.style.cursor = pin || h ? 'pointer' : 'grab';
-    const nh = h ? h.root : null; if (nh !== hov) { hov = nh; ovDirty = true; kick(); } const was = hovLeaf; hovLeaf = h ? h.leaf : null; if (h) emit('hover', { idx: h.root, leaf: h.leaf, x: e.clientX, y: e.clientY, lon: q.lon, lat: q.lat }); else if (was !== null) emit('hover', null);
+    const nh = h ? h.root : null; if (nh !== hov) { hov = nh; ovDirty = true; kick(); } const was = hovLeaf; hovLeaf = h ? h.leaf : null; if (h) emit('hover', { idx: h.root, leaf: h.leaf, pat: h.pat, x: e.clientX, y: e.clientY, lon: q.lon, lat: q.lat }); else if (was !== null) emit('hover', null);
   }
   const clearHover = () => { if (hov !== null || hovLeaf !== null) { hov = hovLeaf = null; ovDirty = true; kick(); emit('hover', null); } };
   ovc.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button) return; try { ovc.setPointerCapture(e.pointerId); } catch {} stage.focus({ preventScroll: true }); ptr.set(e.pointerId, loc(e)); fly = inert = null; if (ptr.size === 1) { moved = 0; track = [[e.timeStamp, ...loc(e)]]; } else { zt = null; moved = 99; const [a, b] = [...ptr.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
@@ -638,9 +643,14 @@ export async function createAtlas({ stage, polities, emblem, events = [], reduce
       for (const a of d.arcs) { coastal(a); arcs.push(a); } for (const r of d.recs) { r.id += id; r.polys = r.polys.map(pl => pl.map(q => q.map(a => a < 0 ? ~(~a + k) : a + k))); }
       packs.set(file, d.recs); return d.recs;
     },
-    /** Shows provinces with these owners, or the recorded borders again when recs is null. */
-    setWorld(recs, owners) {
-      if (recs) { recs.forEach((r, i) => { r.n = r.r = owners[i]; }); world = { recs, key: 'w' + owners.join(), s: null }; } else world = null;
+    /** Copies of the recorded pieces of land for a year, safe to give new owners. */
+    piecesAt: y => recs.filter(r => r.from <= y && r.to >= y).map(r => ({ ...r })),
+    /** Shows these pieces with new owners (-1: nobody) and, in pats, the power that has influence over each. Null brings the recorded borders back. */
+    setWorld(pieces, owners, pats, { plain = true, keepNames = false } = {}) {
+      if (pieces) {
+        const m = new Map(); pieces.forEach((r, i) => { r.r = owners[i]; if (!keepNames) r.n = owners[i]; r.pat = pats ? pats[i] : -1; if (r.pat >= 0 && r.r >= 0) { if (!m.has(r.pat)) m.set(r.pat, []); m.get(r.pat).push(r); } });
+        world = { recs: pieces.filter(r => r.r >= 0), key: 'w' + owners.join() + '/' + (pats || []).join(), s: null, plain, pats: m.size ? m : null };
+      } else world = null;
       hov = hovLeaf = null; needYear = true; ovDirty = true; kick();
     },
     select(idx) { idx = idx ?? null; if (idx === sel) return; sel = idx; needYear = true; ovDirty = true; kick(); },

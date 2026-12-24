@@ -21,7 +21,7 @@
   <nav>
     <div class="seg" role="group" aria-label="Projection"><button id="flat" aria-pressed="true">Map</button><button id="globe" aria-pressed="false">Globe</button></div>
     <button id="cmpBtn">Compare</button>
-    <button id="sandBtn">Sandbox</button>
+    <button id="wiBtn">What if?</button>
     <button id="surprise">Surprise me</button>
     <button id="layersBtn" class="round" aria-label="Options" aria-expanded="false" aria-controls="layers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/></svg></button>
   </nav>
@@ -52,10 +52,9 @@
   <section><h3>Side by side facts</h3><table id="cmpFacts"></table></section></div>
   <section><div class="hd"><h3>Land area over time</h3><div class="seg" id="cmpTime" role="group" aria-label="Time scale"><button data-v="date" aria-pressed="true">By date</button><button data-v="age" aria-pressed="false">By age</button></div></div><div id="cmpRead"></div><div id="cmpChart" tabindex="0" role="group" aria-label="Land area of both states over time. Use the left and right arrow keys to read values."></div><p class="src"><span id="cmpAge"></span>. Breaks in a line are years the source has no borders for. Source: Cliopatria, measured from the drawn borders.</p></section>
 </dialog>
-<aside id="sand" class="card" aria-label="Your state" hidden></aside>
-<div id="sandDock" class="card" role="region" aria-label="Sandbox controls" hidden></div>
-<dialog id="sandStart" aria-labelledby="sandTitle"></dialog>
-<dialog id="sandEnd" aria-labelledby="sandEndTitle"></dialog>
+<aside id="wi" class="card" aria-label="What if" hidden></aside>
+<div id="wiDock" class="card" role="region" aria-label="What if controls" hidden></div>
+<dialog id="wiStart" aria-labelledby="wiTitle"></dialog>
 <dialog id="about">
   <h2>How to read this atlas</h2>
   <p>Drag the timeline, press play, or type a year. Click any state for its page and any pin for an event. Arrow keys step through the years when the timeline has focus; hold Shift for bigger steps. Space plays or pauses.</p>
